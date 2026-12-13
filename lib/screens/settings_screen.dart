@@ -69,7 +69,10 @@ class SettingsScreen extends StatelessWidget {
                 'التفسير الميسر من مجمع الملك فهد لطباعة المصحف '
                 'الشريف، عبر موسوعة القرآن الكريم QuranEnc.com '
                 '(arabic_moyassar، إصدار 1.0.0)، ويعاد نشره دون '
-                'تعديل حسب شروط QuranEnc.com.',
+                'تعديل حسب شروط QuranEnc.com.\n'
+                'خط المصحف: Amiri Quran إصدار 1.003 من مشروع '
+                'Amiri (Alif Type)، برخصة SIL Open Font License '
+                '1.1: https://github.com/aliftype/amiri',
               ),
             ),
           ],

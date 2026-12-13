@@ -26,3 +26,7 @@ flutter:
     - assets/quran/quran_uthmani.txt
     - assets/quran/tafsir_muyassar.txt
     - assets/quran/metadata.json
+  fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran.ttf
