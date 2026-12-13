@@ -4,9 +4,9 @@ enum PrayerStatus {
   // ألوان هادية مكتومة تناسب الثيم الورقي، من غير أخضر صارخ.
   jamaaSunnah('جماعة + سنة', '🕌⁺', Color(0xFF3E7C59)),
   jamaa('جماعة', '🕌', Color(0xFF5E9373)),
-  aloneSunnah('لوحده + سنة', '🧍⁺', Color(0xFF9A7B2D)),
-  alone('لوحده', '🧍', Color(0xFFB08D3E)),
-  late('متأخرة', '🕐', Color(0xFFB0524A)),
+  aloneSunnah('مفرد + سنة', '🧍⁺', Color(0xFF9A7B2D)),
+  alone('مفرد', '🧍', Color(0xFFB08D3E)),
+  late('خارج الوقت', '🕐', Color(0xFFB0524A)),
   excused('معذورة', '🌸', Color(0xFF9378A6));
 
   const PrayerStatus(this.label, this.icon, this.color);

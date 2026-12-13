@@ -5,7 +5,7 @@ import '../core/reading_math.dart';
 import '../data/app_state.dart';
 import '../models.dart';
 
-/// المحاسبة: صورة هادية لتقدمك، تشجعك تزود من غير جلد.
+/// حاسب نفسك: صورة هادية لتقدمك، تشجعك تزود من غير جلد.
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key, required this.state});
   final AppState state;
@@ -13,7 +13,7 @@ class StatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('المحاسبة')),
+      appBar: AppBar(title: const Text('حاسب نفسك')),
       body: AnimatedBuilder(
         animation: state,
         builder: (context, _) {
@@ -70,9 +70,21 @@ class StatsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'يوم فات مش نهاية، باب الرجوع مفتوح دايمًا. '
-                'القليل المستمر أحب من الكثير المنقطع.',
+                'يوم فات مش نهاية، باب الرجوع مفتوح دايمًا.',
                 textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'قال رسول الله ﷺ: «أيُّ العملِ أحبُّ إلى اللهِ؟ '
+                'قال: أدومُه وإن قَلَّ»',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'رواه البخاري ومسلم',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
               ),
             ],
           );

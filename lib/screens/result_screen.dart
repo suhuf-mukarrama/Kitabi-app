@@ -4,8 +4,20 @@ import '../core/arabic.dart';
 import '../core/hijri.dart';
 import '../core/zakat.dart';
 import '../data/app_state.dart';
-import '../data/sample_quran.dart';
+import '../data/surah_index.dart';
 import '../models.dart';
+
+/// عنوان تبويب يصغر على قد خانته بدل ما يتقص.
+class _TabLabel extends StatelessWidget {
+  const _TabLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false),
+      );
+}
 
 /// النتيجة على طريقة QamarDeen: تبويبات وصفوف أيام نازلة من النهاردة،
 /// ومفتاح ميلادي/هجري يبدل عرض التواريخ والبيانات واحدة.
@@ -54,7 +66,7 @@ class _ResultScreenState extends State<ResultScreen>
     final state = widget.state;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('النتيجة'),
+        title: Text('يوم ${weekdayNames[DateTime.now().weekday]}'),
         actions: [
           SegmentedButton<bool>(
             segments: const [
@@ -67,15 +79,27 @@ class _ResultScreenState extends State<ResultScreen>
           ),
           const SizedBox(width: 8),
         ],
+        // شريط ثابت: التبويبات الخمسة كلها ظاهرة في عرض الشاشة من غير
+        // تمرير أفقي، عشان «الزكاة» ما تتقصش على الطرف (ملاحظة محمد).
+        // خط أصغر وحشو ضيق عشان يكفوا حتى على موبايل ضيق، وارتفاع
+        // التبويب الافتراضي (٤٨) يفضل مساحة دوس مريحة.
         bottom: TabBar(
           controller: _tabs,
-          isScrollable: true,
+          isScrollable: false,
+          tabAlignment: TabAlignment.fill,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+          labelStyle:
+              const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          unselectedLabelStyle: const TextStyle(fontSize: 14),
+          indicatorWeight: 3,
+          // FittedBox يصغر العنوان بدل ما يقصه لو الشاشة ضيقة قوي أو
+          // المستخدم مكبر خط الجهاز.
           tabs: const [
-            Tab(text: 'الصلاة'),
-            Tab(text: 'القرآن'),
-            Tab(text: 'الصدقة'),
-            Tab(text: 'الصيام'),
-            Tab(text: 'الزكاة'),
+            Tab(height: 48, child: _TabLabel('الصلاة')),
+            Tab(height: 48, child: _TabLabel('القرآن')),
+            Tab(height: 48, child: _TabLabel('الصدقة')),
+            Tab(height: 48, child: _TabLabel('الصيام')),
+            Tab(height: 48, child: _TabLabel('الزكاة')),
           ],
         ),
       ),
@@ -139,19 +163,35 @@ class _ResultScreenState extends State<ResultScreen>
 
   Widget _prayerCell(AppState state, String day, String prayer) {
     final status = state.prayers[day]?[prayer];
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () => _pickPrayerStatus(state, day, prayer),
       borderRadius: BorderRadius.circular(10),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(
-          status?.icon ?? '·',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18,
-            color:
-                status?.color ?? Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+        child: Center(
+          child: status == null
+              // خانة مستنية تعليم: دائرة فاضية بإطار هادئ واضح تدعو للدوس،
+              // بدل النقطة الصغيرة اللي ما كانتش باينة كخانة قابلة للضغط.
+              ? Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surface,
+                    border: Border.all(color: scheme.outline, width: 1.6),
+                  ),
+                )
+              : SizedBox(
+                  height: 26,
+                  child: Center(
+                    child: Text(
+                      status.icon,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 18, color: status.color),
+                    ),
+                  ),
+                ),
         ),
       ),
     );
