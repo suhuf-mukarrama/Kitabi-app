@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+enum PrayerStatus {
+  jamaaSunnah('جماعة + سنة', '🕌⁺', Color(0xFF1B7A43)),
+  jamaa('جماعة', '🕌', Color(0xFF2E9E5B)),
+  aloneSunnah('لوحده + سنة', '🧍⁺', Color(0xFFB8860B)),
+  alone('لوحده', '🧍', Color(0xFFD99A26)),
+  late('متأخرة', '🕐', Color(0xFFC0392B)),
+  excused('معذورة', '🌸', Color(0xFF8E6BA8));
+
+  const PrayerStatus(this.label, this.icon, this.color);
+  final String label;
+  final String icon;
+  final Color color;
+
+  static PrayerStatus? fromName(String? n) {
+    for (final s in values) {
+      if (s.name == n) return s;
+    }
+    return null;
+  }
+}
+
+const obligatoryPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const prayerLabels = {
+  'fajr': 'الفجر',
+  'dhuhr': 'الظهر',
+  'asr': 'العصر',
+  'maghrib': 'المغرب',
+  'isha': 'العشاء',
+  'duha': 'الضحى',
+  'qiyam': 'القيام',
+};
+
+enum FastingReason {
+  ramadan('فريضة رمضان'),
+  sunnah('سنة'),
+  qada('قضاء'),
+  kaffarah('كفارة'),
+  nazr('نذر');
+
+  const FastingReason(this.label);
+  final String label;
+
+  static FastingReason? fromName(String? n) {
+    for (final s in values) {
+      if (s.name == n) return s;
+    }
+    return null;
+  }
+}
+
+/// أنواع الصدقة كلها، مجمعة. من غير مبالغ، وأكتر من نوع في اليوم.
+const sadaqahGroups = <String, List<(String, String)>>{
+  'بمالك': [
+    ('money', '💵 فلوس'),
+    ('food', '🍞 إطعام'),
+    ('clothes', '👕 لبس'),
+    ('water', '💧 سقي ماء'),
+    ('waqf', '🏠 صدقة جارية / وقف'),
+    ('gift', '🎁 هدية'),
+  ],
+  'بمجهودك': [
+    ('help', '🤝 مساعدة حد'),
+    ('remove_harm', '🧹 إماطة أذى عن الطريق'),
+    ('visit_sick', '🏥 زيارة مريض'),
+    ('serve', '👵 خدمة كبير أو محتاج'),
+    ('teach', '📚 تعليم حد حاجة'),
+    ('reconcile', '🕊️ إصلاح بين اتنين'),
+    ('animal', '🐾 رحمة بحيوان'),
+  ],
+  'بقلبك ولسانك': [
+    ('smile', '😊 ابتسامة'),
+    ('kind_word', '💬 كلمة طيبة'),
+    ('dua', '🤲 دعاء بظهر الغيب'),
+    ('kinship', '❤️ صلة رحم'),
+    ('other', '✨ أخرى'),
+  ],
+};
+
+String sadaqahLabel(String type) {
+  for (final group in sadaqahGroups.values) {
+    for (final (key, label) in group) {
+      if (key == type) return label;
+    }
+  }
+  return type;
+}
