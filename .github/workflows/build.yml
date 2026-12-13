@@ -14,6 +14,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       # Binary files (launcher icons, gradle wrapper jar) are not in the
       # repo yet; borrow them from a fresh scaffold without touching sources.
       - run: |
