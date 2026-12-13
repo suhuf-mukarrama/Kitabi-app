@@ -22,8 +22,14 @@ jobs:
       # repo yet; borrow them from a fresh scaffold without touching sources.
       - run: |
           flutter create --platforms=android --project-name kitabi --org com.kitabi /tmp/scaffold
+          cp /tmp/scaffold/android/settings.gradle android/settings.gradle
+          cp /tmp/scaffold/android/build.gradle android/build.gradle
+          cp /tmp/scaffold/android/app/build.gradle android/app/build.gradle
+          cp /tmp/scaffold/android/gradle.properties android/gradle.properties
+          cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.properties android/gradle/wrapper/
           cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
           cp -r /tmp/scaffold/android/app/src/main/res/mipmap-* android/app/src/main/res/
+          sed -i 's/com.kitabi.kitabi/com.kitabi.app/g' android/app/build.gradle
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
