@@ -32,9 +32,60 @@ class KitabiApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // ثيم ورقي هادئ: خلفية فاتحة دافئة ولمسات بني/ذهبي محدودة،
+      // بدل الأخضر الصارخ اللي محمد لاحظه في النسخة الأولى.
       theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF1B7A43),
         useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFFAF7F0),
+        colorScheme: const ColorScheme.light(
+          primary: Color(0xFF6B5433),
+          onPrimary: Color(0xFFFFFFFF),
+          primaryContainer: Color(0xFFF1E8D8),
+          onPrimaryContainer: Color(0xFF4A3A22),
+          secondary: Color(0xFF8A7A5C),
+          onSecondary: Color(0xFFFFFFFF),
+          secondaryContainer: Color(0xFFEDE6D6),
+          onSecondaryContainer: Color(0xFF4A3F2C),
+          tertiary: Color(0xFF9A7B2D),
+          surface: Color(0xFFFFFFFF),
+          onSurface: Color(0xFF2B2620),
+          onSurfaceVariant: Color(0xFF6E6558),
+          surfaceContainerHighest: Color(0xFFF3EDE0),
+          outline: Color(0xFFD8CDB8),
+          outlineVariant: Color(0xFFE7DFCE),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFFAF7F0),
+          foregroundColor: Color(0xFF2B2620),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFFFFFDF8),
+          indicatorColor: const Color(0xFFF1E8D8),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+              color: const Color(0xFF2B2620),
+            ),
+          ),
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFFFFFFFF),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFE7DFCE)),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFFF3EDE0),
+          side: const BorderSide(color: Color(0xFFE7DFCE)),
+          labelStyle: const TextStyle(color: Color(0xFF2B2620)),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFE7DFCE)),
       ),
       home: HomeShell(state: state),
     );

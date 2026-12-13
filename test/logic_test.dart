@@ -3,6 +3,7 @@ import 'package:kitabi/core/arabic.dart';
 import 'package:kitabi/core/hijri.dart';
 import 'package:kitabi/core/reading_math.dart';
 import 'package:kitabi/core/zakat.dart';
+import 'package:kitabi/models.dart';
 
 void main() {
   group('حساب الآيات', () {
@@ -51,6 +52,14 @@ void main() {
     test('١٣ ديسمبر ٢٠٢٦ = ٣ رجب ١٤٤٨ حسابيًا', () {
       final h = gregorianToHijri(DateTime(2026, 12, 13));
       expect((h.year, h.month, h.day), (1448, 7, 3));
+    });
+  });
+
+  group('الصيام', () {
+    test('صيام التطوع موجود وبيتحفظ ويرجع باسمه', () {
+      expect(FastingReason.values, contains(FastingReason.tatawwu));
+      expect(FastingReason.tatawwu.label, 'تطوع');
+      expect(FastingReason.fromName('tatawwu'), FastingReason.tatawwu);
     });
   });
 

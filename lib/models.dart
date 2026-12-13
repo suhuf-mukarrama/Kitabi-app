@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 enum PrayerStatus {
-  jamaaSunnah('جماعة + سنة', '🕌⁺', Color(0xFF1B7A43)),
-  jamaa('جماعة', '🕌', Color(0xFF2E9E5B)),
-  aloneSunnah('لوحده + سنة', '🧍⁺', Color(0xFFB8860B)),
-  alone('لوحده', '🧍', Color(0xFFD99A26)),
-  late('متأخرة', '🕐', Color(0xFFC0392B)),
-  excused('معذورة', '🌸', Color(0xFF8E6BA8));
+  // ألوان هادية مكتومة تناسب الثيم الورقي، من غير أخضر صارخ.
+  jamaaSunnah('جماعة + سنة', '🕌⁺', Color(0xFF3E7C59)),
+  jamaa('جماعة', '🕌', Color(0xFF5E9373)),
+  aloneSunnah('لوحده + سنة', '🧍⁺', Color(0xFF9A7B2D)),
+  alone('لوحده', '🧍', Color(0xFFB08D3E)),
+  late('متأخرة', '🕐', Color(0xFFB0524A)),
+  excused('معذورة', '🌸', Color(0xFF9378A6));
 
   const PrayerStatus(this.label, this.icon, this.color);
   final String label;
@@ -35,6 +36,7 @@ const prayerLabels = {
 enum FastingReason {
   ramadan('فريضة رمضان'),
   sunnah('سنة'),
+  tatawwu('تطوع'),
   qada('قضاء'),
   kaffarah('كفارة'),
   nazr('نذر');

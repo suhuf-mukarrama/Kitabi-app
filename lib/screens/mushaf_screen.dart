@@ -82,14 +82,12 @@ class _MushafScreenState extends State<MushafScreen> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     for (final surah in [1, 2]) ...[
-                      Center(
-                        child: Chip(
-                            label: Text(
-                                'سورة ${sampleAyahs.firstWhere((a) => a.surah == surah).surahName}')),
-                      ),
+                      _surahHeader(surah),
+                      const SizedBox(height: 12),
+                      _basmala(surah),
                       const SizedBox(height: 8),
                       _surahText(surah),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                     ],
                     const Card(
                       child: Padding(
@@ -133,8 +131,78 @@ class _MushafScreenState extends State<MushafScreen> {
     );
   }
 
+  /// شريط عنوان السورة: إطار أنيق بخلفية ورقية وحدود ذهبية هادية.
+  Widget _surahHeader(int surah) {
+    final first = sampleAyahs.firstWhere((a) => a.surah == surah);
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('﴿ سورة ${first.surahName} ﴾',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: scheme.onPrimaryContainer,
+              )),
+          Text('الجزء ${arNum(first.juz)} · صفحة ${arNum(first.page)}',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  /// البسملة مميزة: سطر لوحده في المنتصف، أكبر وأثقل من نص الآيات
+  /// وبلون ذهبي هادئ مع زخرفة. في الفاتحة هي الآية الأولى نفسها
+  /// (قابلة للدوس والوقوف عندها)، وفي غيرها تظهر قبل السورة من
+  /// غير رقم، زي المصحف المطبوع (ما عدا التوبة عند اكتمال النص).
+  Widget _basmala(int surah) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(
+      fontSize: _fontSize * 1.25,
+      fontWeight: FontWeight.bold,
+      height: 1.9,
+      color: scheme.tertiary,
+      fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
+    );
+    const basmalaText = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+    if (surah == 1) {
+      final a = sampleAyahs.firstWhere((x) => x.globalNumber == 1);
+      return Center(
+        child: GestureDetector(
+          onTap: () => setState(() => _selected = a),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: _selected?.globalNumber == a.globalNumber
+                ? BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  )
+                : null,
+            child: Text('﴿ $basmalaText ﴾',
+                textAlign: TextAlign.center, style: style),
+          ),
+        ),
+      );
+    }
+    return Center(
+      child: Text('﴿ $basmalaText ﴾',
+          textAlign: TextAlign.center, style: style),
+    );
+  }
+
   Widget _surahText(int surah) {
-    final ayahs = sampleAyahs.where((a) => a.surah == surah).toList();
+    // الفاتحة: البسملة اتعرضت لوحدها فوق كآية أولى، فالنص يبدأ من ٢.
+    final ayahs = sampleAyahs
+        .where((a) => a.surah == surah && a.globalNumber != 1)
+        .toList();
     return RichText(
       textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
@@ -158,9 +226,26 @@ class _MushafScreenState extends State<MushafScreen> {
                           borderRadius: BorderRadius.circular(6),
                         )
                       : null,
-                  child: Text(
-                    '${a.text} ﴿${arNum(a.numberInSurah)}﴾ ',
-                    style: TextStyle(fontSize: _fontSize, height: 2.1),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${a.text} '),
+                      TextSpan(
+                        text: '﴿${arNum(a.numberInSurah)}﴾ ',
+                        style: TextStyle(
+                          fontSize: _fontSize * 0.82,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.tertiary,
+                        ),
+                      ),
+                    ]),
+                    style: TextStyle(
+                      fontSize: _fontSize,
+                      height: 2.1,
+                      fontFamilyFallback: const [
+                        'Noto Naskh Arabic',
+                        'serif'
+                      ],
+                    ),
                   ),
                 ),
               ),
