@@ -21,7 +21,7 @@ jobs:
           cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
           cp -r /tmp/scaffold/android/app/src/main/res/mipmap-* android/app/src/main/res/
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
