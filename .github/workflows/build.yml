@@ -34,6 +34,13 @@ jobs:
           sed -i 's/com\.kitabi\.kitabi/com.kitabi.app/g' android/app/build.gradle.kts
           grep -n "namespace\|applicationId" android/app/build.gradle.kts
           ls android/*.kts android/app/*.kts
+      # أيقونة كتابي وخط Amiri Quran: ملفات ثنائية محفوظة base64 في الريبو
+      - run: |
+          base64 -d assets/icon/icon.png.b64 > assets/icon/icon.png
+          base64 -d assets/fonts/AmiriQuran.ttf.b64 > assets/fonts/AmiriQuran.ttf
+          python3 -m pip install --quiet pillow
+          python3 tool/generate_icons.py
+          ls -lh android/app/src/main/res/mipmap-xxxhdpi/
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
