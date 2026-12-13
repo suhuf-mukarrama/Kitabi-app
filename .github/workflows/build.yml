@@ -1,0 +1,30 @@
+name: analyze-test-build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Binary files (launcher icons, gradle wrapper jar) are not in the
+      # repo yet; borrow them from a fresh scaffold without touching sources.
+      - run: |
+          flutter create --platforms=android --project-name kitabi --org com.kitabi /tmp/scaffold
+          cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+          cp -r /tmp/scaffold/android/app/src/main/res/mipmap-* android/app/src/main/res/
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitabi-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
