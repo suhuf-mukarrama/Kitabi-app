@@ -23,6 +23,26 @@ enum PrayerStatus {
 }
 
 const obligatoryPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+/// صلوات اختيارية يظهرها المستخدم من الإعدادات (مقفولة افتراضيًا).
+/// جدول prayer_logs يستوعبها أصلًا: عمود prayer نص حر، فلا ترحيل.
+const optionalPrayers = ['duha', 'qiyam'];
+
+bool isOptionalPrayer(String prayer) => optionalPrayers.contains(prayer);
+
+/// الصلوات الظاهرة بترتيب اليوم: القيام قبل الفجر، والضحى بعده.
+List<String> visiblePrayers({required bool showDuha, required bool showQiyam}) {
+  return [
+    if (showQiyam) 'qiyam',
+    'fajr',
+    if (showDuha) 'duha',
+    'dhuhr',
+    'asr',
+    'maghrib',
+    'isha',
+  ];
+}
+
 const prayerLabels = {
   'fajr': 'الفجر',
   'dhuhr': 'الظهر',

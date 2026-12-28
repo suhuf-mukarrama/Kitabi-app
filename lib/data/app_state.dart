@@ -35,6 +35,16 @@ class AppState extends ChangeNotifier {
   int? lastStoppingAyah;
   String? _khatmaId;
 
+  /// day -> period (morning/evening) -> dhikr_id -> count
+  final adhkar = <String, Map<String, Map<String, int>>>{};
+
+  /// day -> dhikr -> count
+  final tasbih = <String, Map<String, int>>{};
+
+  /// day -> أرقام السور المسجل قراءتها في اليوم.
+  /// منفصلة عن الورد اليومي والختمة: ما تزودش آيات اليوم ولا تحرك الوقوف.
+  final surahReadings = <String, Set<int>>{};
+
   final settings = <String, String>{};
   final zakatPayments = <Map<String, Object?>>[];
 
@@ -78,6 +88,23 @@ class AppState extends ChangeNotifier {
         orderBy: 'updated_at DESC',
         limit: 1);
     if (marks.isNotEmpty) lastStoppingAyah = marks.first['ayah'] as int;
+    for (final r
+        in await _d.query('adhkar_logs', where: 'deleted_at IS NULL')) {
+      adhkar.putIfAbsent(r['day'] as String, () => {}).putIfAbsent(
+              r['period'] as String, () => {})[r['dhikr_id'] as String] =
+          r['count'] as int;
+    }
+    for (final r
+        in await _d.query('tasbih_logs', where: 'deleted_at IS NULL')) {
+      tasbih.putIfAbsent(r['day'] as String, () => {})[r['dhikr'] as String] =
+          r['count'] as int;
+    }
+    for (final r
+        in await _d.query('surah_reading_logs', where: 'deleted_at IS NULL')) {
+      surahReadings
+          .putIfAbsent(r['day'] as String, () => {})
+          .add(r['surah'] as int);
+    }
     for (final r in await _d.query('settings')) {
       settings[r['key'] as String] = (r['value'] as String?) ?? '';
     }
@@ -101,6 +128,10 @@ class AppState extends ChangeNotifier {
     );
     notifyListeners();
   }
+
+  /// إظهار الضحى/القيام في النتيجة (اختياري، مقفول افتراضيًا).
+  bool get showDuha => boolSetting('show_duha');
+  bool get showQiyam => boolSetting('show_qiyam');
 
   // ---- صلاة ----
   Future<void> setPrayer(
@@ -240,6 +271,136 @@ class AppState extends ChangeNotifier {
       'created_at': _now,
       'updated_at': _now,
     });
+  }
+
+  // ---- أذكار وتسبيح ----
+  int adhkarCount(String day, String period, String dhikrId) =>
+      adhkar[day]?[period]?[dhikrId] ?? 0;
+
+  Future<void> setAdhkarCount(
+      String day, String period, String dhikrId, int count) async {
+    adhkar.putIfAbsent(day, () => {}).putIfAbsent(period, () => {})[dhikrId] =
+        count;
+    // سورة الملك مربوطة: إتمامها في أذكار النوم يسجل قراءتها في قسم
+    // القرآن. تصفير العداد ما يمسحش تسجيل القراءة، القراءة حصلت خلاص.
+    if (period == 'sleep' && dhikrId == 'mulk_sleep' && count >= 1) {
+      await _writeSurahReading(day, 67, occasion: 'قبل النوم');
+    }
+    await _d.insert(
+      'adhkar_logs',
+      {
+        'id': newUuid(),
+        'day': day,
+        'period': period,
+        'dhikr_id': dhikrId,
+        'count': count,
+        'created_at': _now,
+        'updated_at': _now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    notifyListeners();
+  }
+
+  int tasbihCount(String day, String dhikr) => tasbih[day]?[dhikr] ?? 0;
+
+  int tasbihTotal(String day) =>
+      (tasbih[day] ?? const {}).values.fold(0, (a, b) => a + b);
+
+  /// هدف التسبيح لكل ذكر (٣٣ افتراضيًا، يقدر يغيره من شاشة التسبيح).
+  int get tasbihGoal => int.tryParse(setting('tasbih_goal') ?? '') ?? 33;
+
+  Future<void> setTasbihCount(String day, String dhikr, int count) async {
+    tasbih.putIfAbsent(day, () => {})[dhikr] = count;
+    await _d.insert(
+      'tasbih_logs',
+      {
+        'id': newUuid(),
+        'day': day,
+        'dhikr': dhikr,
+        'count': count,
+        'created_at': _now,
+        'updated_at': _now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    notifyListeners();
+  }
+
+  // ---- تسجيل قراءة سور معينة ----
+  bool isSurahRead(String day, int surah) =>
+      surahReadings[day]?.contains(surah) ?? false;
+
+  /// أيام تسجيل سورة معينة، لحساب الأسابيع المتتالية مثلًا.
+  Set<String> surahReadingDays(int surah) => {
+        for (final e in surahReadings.entries)
+          if (e.value.contains(surah)) e.key,
+      };
+
+  Future<void> _writeSurahReading(String day, int surah,
+      {String? occasion}) async {
+    surahReadings.putIfAbsent(day, () => {}).add(surah);
+    await _d.insert(
+      'surah_reading_logs',
+      {
+        'id': newUuid(),
+        'day': day,
+        'surah': surah,
+        'occasion': occasion,
+        'created_at': _now,
+        'updated_at': _now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// تعليم/إلغاء قراءة سورة في يوم معين. الملك مربوطة بأذكار النوم
+  /// في الاتجاهين. التسجيل ما يلمسش الورد اليومي ولا الختمة.
+  Future<void> toggleSurahReading(String day, int surah,
+      {String? occasion}) async {
+    if (isSurahRead(day, surah)) {
+      surahReadings[day]?.remove(surah);
+      await _d.update(
+          'surah_reading_logs', {'deleted_at': _now, 'updated_at': _now},
+          where: 'day = ? AND surah = ?', whereArgs: [day, surah]);
+      if (surah == 67 && adhkarCount(day, 'sleep', 'mulk_sleep') >= 1) {
+        adhkar[day]?['sleep']?['mulk_sleep'] = 0;
+        await _d.insert(
+          'adhkar_logs',
+          {
+            'id': newUuid(),
+            'day': day,
+            'period': 'sleep',
+            'dhikr_id': 'mulk_sleep',
+            'count': 0,
+            'created_at': _now,
+            'updated_at': _now,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    } else {
+      await _writeSurahReading(day, surah, occasion: occasion);
+      if (surah == 67 && adhkarCount(day, 'sleep', 'mulk_sleep') < 1) {
+        adhkar
+            .putIfAbsent(day, () => {})
+            .putIfAbsent('sleep', () => {})['mulk_sleep'] = 1;
+        await _d.insert(
+          'adhkar_logs',
+          {
+            'id': newUuid(),
+            'day': day,
+            'period': 'sleep',
+            'dhikr_id': 'mulk_sleep',
+            'count': 1,
+            'created_at': _now,
+            'updated_at': _now,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    }
+    notifyListeners();
   }
 
   // ---- زكاة ----

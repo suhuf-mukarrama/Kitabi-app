@@ -43,6 +43,20 @@ class SettingsScreen extends StatelessWidget {
               onChanged: (v) =>
                   state.setSetting('sharh_enabled', v ? '1' : '0'),
             ),
+            SwitchListTile(
+              title: const Text('إظهار صلاة الضحى'),
+              subtitle: const Text(
+                  'اختيارية، مقفولة افتراضيًا. لو فعلتها تظهر في «الصلاة» وتتسجل.'),
+              value: state.showDuha,
+              onChanged: (v) => state.setSetting('show_duha', v ? '1' : '0'),
+            ),
+            SwitchListTile(
+              title: const Text('إظهار صلاة القيام'),
+              subtitle: const Text(
+                  'اختيارية، مقفولة افتراضيًا. لو فعلتها تظهر في «الصلاة» وتتسجل.'),
+              value: state.showQiyam,
+              onChanged: (v) => state.setSetting('show_qiyam', v ? '1' : '0'),
+            ),
             ListTile(
               leading: const Icon(Icons.backup_outlined),
               title: const Text('نسخة احتياطية من سجلك'),
@@ -54,8 +68,8 @@ class SettingsScreen extends StatelessWidget {
               title: Text('عن النسخة دي'),
               subtitle: Text(
                 'المصحف كامل: ١١٤ سورة و٦٢٣٦ آية و٦٠٤ صفحات، '
-                'والتفسير الميسر لكل آية. التاريخ الهجري حسابي '
-                'تقريبي للعرض.',
+                'والتفسير الميسر لكل آية. التاريخ الهجري بتقويم '
+                'أم القرى الرسمي.',
               ),
             ),
             const ListTile(

@@ -6,9 +6,10 @@ import 'package:sqflite/sqflite.dart';
 /// قاعدة المصحف المرجعية منفصلة وتدخل كحزمة بيانات عند الاستيراد الرسمي.
 class AppDatabase {
   AppDatabase._(this.db);
+  AppDatabase.forTest(this.db);
   final Database db;
 
-  static const schemaVersion = 1;
+  static const schemaVersion = 3;
 
   static Future<AppDatabase> open() async {
     final dir = await getDatabasesPath();
@@ -16,8 +17,11 @@ class AppDatabase {
       p.join(dir, 'kitabi_user.db'),
       version: schemaVersion,
       onCreate: (db, version) async {
-        for (final sql in _migrations[1]!) {
-          await db.execute(sql);
+        // قاعدة جديدة: كل الترحيلات بالترتيب لحد الإصدار الحالي.
+        for (var v = 1; v <= version; v++) {
+          for (final sql in _migrations[v] ?? const <String>[]) {
+            await db.execute(sql);
+          }
         }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -133,6 +137,79 @@ class AppDatabase {
         value TEXT,
         updated_at TEXT NOT NULL
       )''',
+    ],
+    // الأذكار والتسبيح: جداول جديدة بس، ما تلمسش بيانات قديمة.
+    // IF NOT EXISTS عشان أي قاعدة وصلت للإصدار ٢ من غير الجداول
+    // (نسخة محلية وسيطة) تتصلح في الترحيل اللي بعده.
+    2: [
+      '''
+      CREATE TABLE IF NOT EXISTS adhkar_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,
+        period TEXT NOT NULL,
+        dhikr_id TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        device_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        UNIQUE(day, period, dhikr_id)
+      )''',
+      '''
+      CREATE TABLE IF NOT EXISTS tasbih_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,
+        dhikr TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        device_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        UNIQUE(day, dhikr)
+      )''',
+    ],
+    // تسجيل قراءة سور معينة (الكهف يوم الجمعة مثلًا)، منفصل عن
+    // جلسات الورد اليومي والختمة.
+    3: [
+      // إصلاح ذاتي لو قاعدة عدت على الإصدار ٢ من غير جداوله.
+      '''
+      CREATE TABLE IF NOT EXISTS adhkar_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,
+        period TEXT NOT NULL,
+        dhikr_id TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        device_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        UNIQUE(day, period, dhikr_id)
+      )''',
+      '''
+      CREATE TABLE IF NOT EXISTS tasbih_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,
+        dhikr TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        device_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        UNIQUE(day, dhikr)
+      )''',
+      '''
+      CREATE TABLE IF NOT EXISTS surah_reading_logs (
+        id TEXT PRIMARY KEY,
+        day TEXT NOT NULL,
+        surah INTEGER NOT NULL,
+        occasion TEXT,
+        device_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        UNIQUE(day, surah)
+      )''',
+      'CREATE INDEX IF NOT EXISTS idx_surah_readings_day ON surah_reading_logs(day)',
     ],
   };
 }

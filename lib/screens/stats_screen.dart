@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/arabic.dart';
 import '../core/reading_math.dart';
+import '../data/adhkar.dart';
 import '../data/app_state.dart';
+import '../data/surah_readings.dart';
 import '../models.dart';
 
 /// حاسب نفسك: صورة هادية لتقدمك، تشجعك تزود من غير جلد.
@@ -20,6 +22,9 @@ class StatsScreen extends StatelessWidget {
           final now = DateTime.now();
           var ayahs7 = 0, ayahs30 = 0;
           var fullPrayerDays = 0, sadaqahDays = 0, fastingDays = 0;
+          var duhaDays = 0, qiyamDays = 0;
+          var morningDays = 0, eveningDays = 0, sleepDays = 0, tasbih30 = 0;
+          var surahs30 = 0, mulkNights30 = 0;
           for (var i = 0; i < 30; i++) {
             final key = dayKey(DateTime(now.year, now.month, now.day - i));
             final a = state.ayahsByDay[key] ?? 0;
@@ -30,6 +35,29 @@ class StatsScreen extends StatelessWidget {
                 dayPrayers[p] != null && dayPrayers[p] != PrayerStatus.late)) {
               fullPrayerDays++;
             }
+            if (dayPrayers['duha'] != null &&
+                dayPrayers['duha'] != PrayerStatus.excused) {
+              duhaDays++;
+            }
+            if (dayPrayers['qiyam'] != null &&
+                dayPrayers['qiyam'] != PrayerStatus.excused) {
+              qiyamDays++;
+            }
+            if (morningAdhkar.every(
+                (d) => state.adhkarCount(key, 'morning', d.id) >= d.repeat)) {
+              morningDays++;
+            }
+            if (eveningAdhkar.every(
+                (d) => state.adhkarCount(key, 'evening', d.id) >= d.repeat)) {
+              eveningDays++;
+            }
+            if (sleepAdhkar.every(
+                (d) => state.adhkarCount(key, 'sleep', d.id) >= d.repeat)) {
+              sleepDays++;
+            }
+            tasbih30 += state.tasbihTotal(key);
+            surahs30 += state.surahReadings[key]?.length ?? 0;
+            if (state.isSurahRead(key, 67)) mulkNights30++;
             if ((state.sadaqah[key] ?? const {}).isNotEmpty) sadaqahDays++;
             if (state.fasting.containsKey(key)) fastingDays++;
           }
@@ -47,6 +75,27 @@ class StatsScreen extends StatelessWidget {
               _card(context, '📚', 'آيات آخر ٣٠ يوم', arNum(ayahs30)),
               _card(context, '🕌', 'أيام صلواتها كاملة (آخر ٣٠)',
                   '${arNum(fullPrayerDays)} يوم'),
+              // الضحى والقيام يظهروا لو مفعلين، أو لو فيه تسجيل قديم
+              // حتى لو اتقفلوا بعدين عشان مجهود المستخدم ما يختفيش.
+              if (state.showDuha || duhaDays > 0)
+                _card(context, '☀️', 'أيام صلاة الضحى (آخر ٣٠)',
+                    '${arNum(duhaDays)} يوم'),
+              if (state.showQiyam || qiyamDays > 0)
+                _card(context, '🌌', 'أيام صلاة القيام (آخر ٣٠)',
+                    '${arNum(qiyamDays)} يوم'),
+              _card(context, '🌅', 'أيام أذكار الصباح كاملة (آخر ٣٠)',
+                  '${arNum(morningDays)} يوم'),
+              _card(context, '🌇', 'أيام أذكار المساء كاملة (آخر ٣٠)',
+                  '${arNum(eveningDays)} يوم'),
+              _card(context, '🌌', 'أيام أذكار النوم كاملة (آخر ٣٠)',
+                  '${arNum(sleepDays)} يوم'),
+              _card(context, '📿', 'تسبيح آخر ٣٠ يوم', arNum(tasbih30)),
+              _card(context, '🕋', 'أسابيع الكهف المتتالية',
+                  '${arNum(kahfFridayStreak(state.surahReadingDays(18), now))} أسبوع'),
+              _card(context, '📖', 'سور مسجلة قراءتها (آخر ٣٠)',
+                  '${arNum(surahs30)} سورة'),
+              _card(context, '🌙', 'ليالي سورة الملك (آخر ٣٠)',
+                  '${arNum(mulkNights30)} ليلة'),
               _card(context, '🤲', 'أيام فيها صدقة (آخر ٣٠)',
                   '${arNum(sadaqahDays)} يوم'),
               _card(context, '🌙', 'أيام صيام (آخر ٣٠)',
