@@ -11,12 +11,18 @@ import '../models.dart';
 import 'prayer_rulings_screen.dart';
 import 'qibla_screen.dart';
 
-/// النتيجة: كروت كبيرة للفئات الرئيسية نفسها — «الصلاة»، «القرآن»،
-/// «الصدقة»، «الصيام»، «الزكاة» — كل كارت فيه ملخص النهاردة، والدوس
+/// أخضر الأعمال الحلوة المسجلة: أخضر جميل هادئ يليق مع بيج الثيم
+/// الورقي (طلب محمد ٢٨ ديسمبر ٢٠٢٦)، يظهر في الكروت وصفوف الأيام
+/// أول ما العمل يتسجل، زي يوم الصيام لما يتعلم صائم.
+const _goodGreen = Color(0xFF3E7C59);
+const _goodGreenBg = Color(0xFFE3EFE0);
+const _goodGreenBorder = Color(0xFF7FA98C);
+
+/// النتيجة: الشاشة متقسمة نصين بالطول، كل نص فيه ٤ كروت للفئات
+/// الرئيسية — الصلاة، القرآن، الصدقة، الصيام، الأذكار، التسبيح،
+/// الزكاة، القبلة — كل كارت أيقونة وعنوان بس، والدوس
 /// عليه يفتح شاشة الفئة بأيام نازلة وصفوف/خانات التسجيل.
 /// (توضيح محمد ٢٨ ديسمبر ٢٠٢٦: الكروت للفئات، مش للصلوات ولا للأيام.)
-/// مفتاح ميلادي/هجري يبدل عرض التواريخ في الرئيسية وشاشات الفئات،
-/// والبيانات واحدة. التاريخ الهجري بتقويم أم القرى الرسمي.
 class ResultScreen extends StatefulWidget {
   const ResultScreen(
       {super.key, required this.state, required this.openMushaf});
@@ -28,7 +34,6 @@ class ResultScreen extends StatefulWidget {
 }
 
 class _ResultScreenState extends State<ResultScreen> {
-  /// عرض التواريخ هجري ولا ميلادي، مشترك مع شاشات الفئات.
   final _hijri = ValueNotifier<bool>(false);
 
   @override
@@ -40,41 +45,57 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text('يوم ${weekdayNames[DateTime.now().weekday]}'),
-        actions: [
-          _CalendarToggle(hijri: _hijri),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: AnimatedBuilder(
-        animation: Listenable.merge([state, _hijri]),
-        builder: (context, _) {
-          final today = DateTime.now();
-          final key = dayKey(today);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  _dateLabel(today, hijri: _hijri.value),
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([state, _hijri]),
+          builder: (context, _) {
+            final today = DateTime.now();
+            final key = dayKey(today);
+            final hijriDate = gregorianToHijri(today);
+            const fard = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+            final prayersDone =
+                fard.where((p) => state.prayers[key]?[p] != null).length;
+            final ayahsToday = state.ayahsByDay[key] ?? 0;
+            int adhkarDone(String period, List<Dhikr> list) => list
+                .where((d) => state.adhkarCount(key, period, d.id) >= d.repeat)
+                .length;
+            final adhkarTotal = morningAdhkar.length +
+                eveningAdhkar.length +
+                sleepAdhkar.length;
+            final adhkarDoneCount = adhkarDone('morning', morningAdhkar) +
+                adhkarDone('evening', eveningAdhkar) +
+                adhkarDone('sleep', sleepAdhkar);
+            final tasbihToday = state.tasbihTotal(key);
+            final sadaqahToday = state.sadaqah[key] ?? const <String>{};
+            final fastingToday = state.fasting[key];
+            final hawl = state.setting('zakat_hawl_day');
+            final hawlLabel = (hawl == null || hawl.isEmpty)
+                ? 'حدد حولك'
+                : 'الحول: ${_dateLabel(parseDayKey(hawl), hijri: _hijri.value)}';
+            final cards = <Widget>[
               _categoryCard(
                 icon: Icons.mosque_outlined,
                 title: 'الصلاة',
-                summary: _prayerSummary(state, key),
+                subtitle: 'مواقيت اليوم وتتبع الفروض الخمسة',
+                color: const Color(0xFF8A6D3B),
+                progress: prayersDone / 5,
+                status: '${arNum(prayersDone)} من ${arNum(5)}',
+                done: prayersDone > 0,
                 onTap: () =>
                     _open(_PrayerCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.menu_book_outlined,
                 title: 'القرآن',
-                summary: _quranSummary(state, key),
+                subtitle: 'وردك اليومي ومتابعة الختمة',
+                color: const Color(0xFF5F7A4D),
+                progress: state.khatmaProgress / 6236,
+                status: ayahsToday == 0
+                    ? 'لسه ما قرأتش النهاردة'
+                    : '${arNum(ayahsToday)} آية النهاردة',
+                done: ayahsToday > 0,
                 onTap: () => _open(_QuranCategoryScreen(
                     state: state,
                     hijri: _hijri,
@@ -83,47 +104,177 @@ class _ResultScreenState extends State<ResultScreen> {
               _categoryCard(
                 icon: Icons.volunteer_activism_outlined,
                 title: 'الصدقة',
-                summary: _sadaqahSummary(state, key),
+                subtitle: 'تبرع يومي ومتابعة أثر عطائك',
+                color: const Color(0xFF7A8B5A),
+                status: sadaqahToday.isEmpty
+                    ? 'لسه ما علمتش النهاردة'
+                    : sadaqahToday.map((t) => sadaqahLabel(t).replaceAll(RegExp(r'[^\u0600-\u06FF ]'), '').trim()).join('، '),
+                done: sadaqahToday.isNotEmpty,
                 onTap: () =>
                     _open(_SadaqahCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.nightlight_round_outlined,
                 title: 'الصيام',
-                summary: _fastingSummary(state, key),
+                subtitle: 'صيام الاثنين والخميس والأيام البيض',
+                color: const Color(0xFF6B7C9C),
+                status: fastingToday == null
+                    ? 'غير صائم اليوم'
+                    : 'صيام ${fastingToday.label}',
+                done: fastingToday != null,
                 onTap: () =>
                     _open(_FastingCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.wb_twilight_outlined,
                 title: 'الأذكار',
-                summary: _adhkarSummary(state, key),
+                subtitle: 'أذكار الصباح والمساء وبعد الصلاة',
+                color: const Color(0xFF9A7B2D),
+                progress:
+                    adhkarTotal == 0 ? 0 : adhkarDoneCount / adhkarTotal,
+                status: '${arNum(adhkarDoneCount)} من ${arNum(adhkarTotal)}',
+                done: adhkarDoneCount > 0,
                 onTap: () =>
                     _open(_AdhkarCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.touch_app_outlined,
                 title: 'التسبيح',
-                summary: _tasbihSummary(state, key),
+                subtitle: 'عداد إلكتروني للذكر والتسبيح',
+                color: const Color(0xFFA66A3F),
+                progress: state.tasbihGoal == 0
+                    ? 0
+                    : (tasbihToday / state.tasbihGoal).clamp(0, 1).toDouble(),
+                status: '${arNum(tasbihToday)} من ${arNum(state.tasbihGoal)}',
+                done: tasbihToday > 0,
                 onTap: () =>
                     _open(_TasbihCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.savings_outlined,
                 title: 'الزكاة',
-                summary: _zakatSummary(state),
+                subtitle: 'حساب النصاب والمستحقين',
+                color: const Color(0xFF8C7A3C),
+                status: hawlLabel,
+                done: state.zakatPayments.any((p) => p['day'] == key),
                 onTap: () =>
                     _open(_ZakatCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
                 icon: Icons.explore_outlined,
                 title: 'القبلة',
-                summary: 'بوصلة اتجاه الكعبة من مكانك',
+                subtitle: 'اتجاه الكعبة المشرفة بدقة',
+                color: const Color(0xFF5C7A8A),
+                status: 'من موقعك الحالي',
                 onTap: () => _open(const QiblaScreen()),
               ),
-            ],
-          );
-        },
+            ];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.menu_book, size: 34, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('كتابي',
+                            style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: scheme.primary)),
+                        Text('رفيقك اليومي للطاعة',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  margin: EdgeInsets.zero,
+                  color: scheme.primaryContainer.withValues(alpha: 0.55),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('يوم ${weekdayNames[today.weekday]}',
+                            style: const TextStyle(
+                                fontSize: 30, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          Icon(Icons.calendar_month_outlined,
+                              size: 18, color: scheme.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                              '${arNum(hijriDate.day)} ${hijriDate.monthName} ${arNum(hijriDate.year)}هـ',
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.primary)),
+                        ]),
+                        const SizedBox(height: 4),
+                        Text(
+                            'الموافق ${arNum(today.day)} ${gregorianMonthNames[today.month - 1]} ${arNum(today.year)}م',
+                            style: TextStyle(color: scheme.onSurfaceVariant)),
+                        const SizedBox(height: 12),
+                        _CalendarToggle(hijri: _hijri),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('أقسام اليوم',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
+                    Text('${arNum(8)} أقسام',
+                        style: TextStyle(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.82,
+                  children: cards,
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF8A6D3B), Color(0xFF6B5433)],
+                    ),
+                  ),
+                  child: const Column(
+                    children: [
+                      Text('أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold)),
+                      SizedBox(height: 6),
+                      Text('سورة الرعد - 28',
+                          style: TextStyle(color: Color(0xFFF1E8D8))),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -131,142 +282,95 @@ class _ResultScreenState extends State<ResultScreen> {
   void _open(Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
-  /// كارت فئة كبير: أيقونة وعنوان وملخص النهاردة وسهم للدخول.
   Widget _categoryCard({
     required IconData icon,
     required String title,
-    required String summary,
+    required String subtitle,
+    required Color color,
+    required String status,
+    double? progress,
+    bool done = false,
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final accent = done ? _goodGreen : color;
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
+      color: done ? _goodGreenBg : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+            color: done ? _goodGreenBorder : scheme.outlineVariant,
+            width: done ? 1.6 : 1),
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
+                  color: accent.withValues(alpha: done ? 0.22 : 0.16),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 30, color: scheme.primary),
+                child: Icon(icon, size: 29, color: accent),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 21)),
-                    const SizedBox(height: 3),
-                    Text(summary,
-                        style: TextStyle(
-                            fontSize: 15, color: scheme.onSurfaceVariant)),
-                  ],
+              const SizedBox(height: 8),
+              Text(title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 19)),
+              const SizedBox(height: 3),
+              Text(subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              if (progress != null) ...[
+                Row(children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: progress.clamp(0, 1).toDouble(),
+                      minHeight: 5,
+                      borderRadius: BorderRadius.circular(3),
+                      color: accent,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_left, size: 16),
+                ]),
+                const SizedBox(height: 5),
+              ],
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: done ? _goodGreen : scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(20),
                 ),
+                child: Text(status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: done
+                            ? Colors.white
+                            : scheme.onPrimaryContainer)),
               ),
-              // في RTL السهم للدخول بيشاور شمال.
-              Icon(Icons.chevron_right, size: 28, color: scheme.primary),
             ],
           ),
         ),
       ),
     );
-  }
-
-  String _prayerSummary(AppState state, String today) {
-    final prayers =
-        visiblePrayers(showDuha: state.showDuha, showQiyam: state.showQiyam);
-    final recorded = state.prayers[today] ?? const {};
-    final done = prayers.where(recorded.containsKey).length;
-    final remaining = [
-      for (final p in prayers)
-        if (!recorded.containsKey(p)) prayerLabels[p]!
-    ];
-    if (remaining.isEmpty) return 'سجلت صلواتك كلها النهاردة ✓';
-    return 'سجلت ${arNum(done)} من ${arNum(prayers.length)}، باقي: ${remaining.join('، ')}';
-  }
-
-  String _quranSummary(AppState state, String today) {
-    final ayahs = state.ayahsByDay[today] ?? 0;
-    final stopping = state.stoppingByDay[today] ?? state.lastStoppingAyah;
-    final base = ayahs == 0
-        ? (stopping == null
-            ? 'لسه ما قرأتش النهاردة'
-            : 'لسه ما قرأتش النهاردة، وقوفك عند ${ayahLabel(stopping)}')
-        : (stopping == null
-            ? 'قرأت ${arNum(ayahs)} آية النهاردة'
-            : 'قرأت ${arNum(ayahs)} آية، وقفت عند ${ayahLabel(stopping)}');
-    // سور الأسبوع تظهر في الملخص في يومها: الكهف يوم الجمعة،
-    // والدخان ليلة الجمعة (الخميس).
-    final weekday = DateTime.now().weekday;
-    final extras = <String>[];
-    if (weekday == DateTime.friday) {
-      extras.add(state.isSurahRead(today, 18) ? 'الكهف ✓' : 'الكهف لسه');
-    }
-    if (weekday == DateTime.thursday) {
-      extras.add(state.isSurahRead(today, 44) ? 'الدخان ✓' : 'الدخان الليلة');
-    }
-    final readToday = state.surahReadings[today] ?? const <int>{};
-    for (final surah in readToday) {
-      if (weekday == DateTime.friday && surah == 18) continue;
-      if (weekday == DateTime.thursday && surah == 44) continue;
-      extras.add('${surahNames[surah - 1]} ✓');
-    }
-    return extras.isEmpty ? base : '$base — ${extras.join('، ')}';
-  }
-
-  String _sadaqahSummary(AppState state, String today) {
-    final types = state.sadaqah[today] ?? const <String>{};
-    if (types.isEmpty) return 'لسه ما علمتش على صدقة النهاردة';
-    return types
-        .map((t) => sadaqahLabel(t).split(' ').skip(1).join(' '))
-        .join('، ');
-  }
-
-  String _fastingSummary(AppState state, String today) {
-    final fasting = state.fasting[today];
-    return fasting == null ? 'ما صمتش النهاردة' : 'صيام ${fasting.label}';
-  }
-
-  String _adhkarSummary(AppState state, String today) {
-    int done(String period, List<Dhikr> list) => list
-        .where((d) => state.adhkarCount(today, period, d.id) >= d.repeat)
-        .length;
-    final m = done('morning', morningAdhkar);
-    final e = done('evening', eveningAdhkar);
-    final n = done('sleep', sleepAdhkar);
-    if (m == 0 && e == 0 && n == 0) {
-      return 'أذكار الصباح والمساء والنوم والمناسبات';
-    }
-    return 'الصباح ${arNum(m)} من ${arNum(morningAdhkar.length)}، المساء ${arNum(e)} من ${arNum(eveningAdhkar.length)}، النوم ${arNum(n)} من ${arNum(sleepAdhkar.length)}';
-  }
-
-  String _tasbihSummary(AppState state, String today) {
-    final total = state.tasbihTotal(today);
-    return total == 0
-        ? 'عداد تسبيح، ابدأ من هنا'
-        : 'سبحت ${arNum(total)} النهاردة';
-  }
-
-  String _zakatSummary(AppState state) {
-    if (state.zakatPayments.isNotEmpty) {
-      final last = state.zakatPayments.first;
-      return 'آخر إخراج: ${arMoney((last['amount'] as num).toDouble())} جنيه، ${_dateLabel(parseDayKey(last['day'] as String), hijri: _hijri.value)}';
-    }
-    final hawl = state.setting('zakat_hawl_day');
-    if (hawl != null && hawl.isNotEmpty) {
-      return 'حولك: ${_dateLabel(parseDayKey(hawl), hijri: _hijri.value)}';
-    }
-    return 'احسب زكاتك وحدد حولك';
   }
 }
 
@@ -299,6 +403,10 @@ String _dateLabel(DateTime d, {required bool hijri}) {
   }
   return '${arNum(d.day)} ${gregorianMonthNames[d.month - 1]} ${arNum(d.year)}';
 }
+
+/// التاريخان الميلادي والهجري جنب بعض دائمًا (طلب محمد لقسم الصيام).
+String _bothDatesLabel(DateTime d) =>
+    '${_dateLabel(d, hijri: false)}م، ${_dateLabel(d, hijri: true)}هـ';
 
 DateTime _dayAt(int index) {
   final now = DateTime.now();
@@ -350,35 +458,54 @@ class _CategoryScreen extends StatelessWidget {
 
 /// عنوان صف اليوم: اسم اليوم وتاريخه، وشارة «النهاردة» لليوم الحالي.
 Widget _dayHeading(BuildContext context, DateTime d, bool isToday,
-    {required bool hijri}) {
+    {required bool hijri, bool bothDates = false, bool done = false}) {
   final scheme = Theme.of(context).colorScheme;
   return Row(
     children: [
       Expanded(
-        child: Text(
-          '${weekdayNames[d.weekday]} — ${_dateLabel(d, hijri: hijri)}',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
+        child: bothDates
+            // اسم اليوم في سطر، والتاريخان جنب بعض في سطر تحته.
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(weekdayNames[d.weekday]!,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(_bothDatesLabel(d),
+                      style: TextStyle(
+                          fontSize: 13.5, color: scheme.onSurfaceVariant)),
+                ],
+              )
+            : Text(
+                '${weekdayNames[d.weekday]} — ${_dateLabel(d, hijri: hijri)}',
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
       ),
       if (isToday)
         Chip(
           label: const Text('النهاردة'),
           visualDensity: VisualDensity.compact,
-          backgroundColor: scheme.primaryContainer,
+          backgroundColor: done ? _goodGreenBg : scheme.primaryContainer,
         ),
     ],
   );
 }
 
-Card _dayRowCard(BuildContext context, bool isToday, Widget child) {
+Card _dayRowCard(BuildContext context, bool isToday, Widget child,
+    {bool done = false}) {
   final scheme = Theme.of(context).colorScheme;
   return Card(
     margin: const EdgeInsets.only(bottom: 10),
+    // اليوم اللي فيه عمل حلو مسجل يتحول أخضر هادئ متناسق مع البيج.
+    color: done ? _goodGreenBg : null,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
       side: BorderSide(
-        color: isToday ? scheme.tertiary : scheme.outlineVariant,
-        width: isToday ? 1.6 : 1,
+        color: done
+            ? _goodGreenBorder
+            : (isToday ? scheme.tertiary : scheme.outlineVariant),
+        width: (isToday || done) ? 1.6 : 1,
       ),
     ),
     child: Padding(
@@ -462,13 +589,15 @@ class _PrayerCategoryScreen extends StatelessWidget {
       ),
       dayRow: (d, isToday) {
         final key = dayKey(d);
+        final done = (state.prayers[key] ?? const {}).isNotEmpty;
         return _dayRowCard(
           context,
           isToday,
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _dayHeading(context, d, isToday, hijri: hijri.value),
+              _dayHeading(context, d, isToday,
+                  hijri: hijri.value, done: done),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -478,6 +607,7 @@ class _PrayerCategoryScreen extends StatelessWidget {
               ),
             ],
           ),
+          done: done,
         );
       },
     );
@@ -495,7 +625,7 @@ class _PrayerCategoryScreen extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: status == null ? null : status.color.withValues(alpha: 0.12),
+          color: status == null ? null : status.color.withValues(alpha: 0.20),
           borderRadius: BorderRadius.circular(12),
         ),
         child: status == null
@@ -587,18 +717,23 @@ class _QuranCategoryScreen extends StatelessWidget {
         final stopping = state.stoppingByDay[key];
         final readSurahs = (state.surahReadings[key] ?? const <int>{}).toList()
           ..sort();
+        final done = ayahs > 0 || readSurahs.isNotEmpty;
         return _dayRowCard(
           context,
           isToday,
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _dayHeading(context, d, isToday, hijri: hijri.value),
+              _dayHeading(context, d, isToday,
+                  hijri: hijri.value, done: done),
               const SizedBox(height: 6),
               Row(
                 children: [
                   Icon(Icons.menu_book_outlined,
-                      size: 24, color: Theme.of(context).colorScheme.primary),
+                      size: 24,
+                      color: done
+                          ? _goodGreen
+                          : Theme.of(context).colorScheme.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -639,8 +774,11 @@ class _QuranCategoryScreen extends StatelessWidget {
                   children: [
                     for (final surah in readSurahs)
                       Chip(
-                        avatar: const Icon(Icons.check, size: 16),
+                        avatar: const Icon(Icons.check,
+                            size: 16, color: _goodGreen),
                         label: Text('سورة ${surahNames[surah - 1]}'),
+                        backgroundColor: _goodGreenBg,
+                        side: const BorderSide(color: _goodGreenBorder),
                         visualDensity: VisualDensity.compact,
                       ),
                   ],
@@ -648,6 +786,7 @@ class _QuranCategoryScreen extends StatelessWidget {
               ],
             ],
           ),
+          done: done,
         );
       },
     );
@@ -719,6 +858,9 @@ class _WeeklySurahsHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return CheckboxListTile(
       value: read,
+      tileColor: read ? _goodGreenBg : null,
+      checkColor: Colors.white,
+      activeColor: _goodGreen,
       onChanged: (_) =>
           state.toggleSurahReading(key, w.surah, occasion: w.occasion),
       controlAffinity: ListTileControlAffinity.leading,
@@ -819,6 +961,9 @@ Future<void> _pickAnySurah(BuildContext context, AppState state,
                         final read = state.isSurahRead(key, surah);
                         return CheckboxListTile(
                           value: read,
+                          tileColor: read ? _goodGreenBg : null,
+                          checkColor: Colors.white,
+                          activeColor: _goodGreen,
                           onChanged: (_) =>
                               state.toggleSurahReading(key, surah),
                           controlAffinity: ListTileControlAffinity.leading,
@@ -867,12 +1012,16 @@ class _SadaqahCategoryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _dayHeading(context, d, isToday, hijri: hijri.value),
+                _dayHeading(context, d, isToday,
+                    hijri: hijri.value, done: types.isNotEmpty),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Icon(Icons.volunteer_activism_outlined,
-                        size: 24, color: Theme.of(context).colorScheme.primary),
+                        size: 24,
+                        color: types.isNotEmpty
+                            ? _goodGreen
+                            : Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -888,6 +1037,7 @@ class _SadaqahCategoryScreen extends StatelessWidget {
               ],
             ),
           ),
+          done: types.isNotEmpty,
         );
       },
     );
@@ -930,6 +1080,14 @@ Future<void> _pickSadaqah(
                         FilterChip(
                           label: Text(label),
                           selected: selected.contains(type),
+                          selectedColor: _goodGreenBg,
+                          checkmarkColor: _goodGreen,
+                          side: BorderSide(
+                              color: selected.contains(type)
+                                  ? _goodGreenBorder
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant),
                           onSelected: (_) => state.toggleSadaqah(day, type),
                         ),
                     ],
@@ -972,12 +1130,22 @@ class _FastingCategoryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _dayHeading(context, d, isToday, hijri: hijri.value),
+                // التاريخان الميلادي والهجري ظاهرين دائمًا جنب بعض.
+                _dayHeading(context, d, isToday,
+                    hijri: hijri.value,
+                    bothDates: true,
+                    done: fasting != null),
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Icon(Icons.nightlight_round_outlined,
-                        size: 24, color: Theme.of(context).colorScheme.primary),
+                    Icon(
+                        fasting == null
+                            ? Icons.nightlight_round_outlined
+                            : Icons.nightlight_round,
+                        size: 24,
+                        color: fasting != null
+                            ? _goodGreen
+                            : Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -991,6 +1159,7 @@ class _FastingCategoryScreen extends StatelessWidget {
               ],
             ),
           ),
+          done: fasting != null,
         );
       },
     );
@@ -1008,7 +1177,7 @@ Future<void> _pickFasting(
         children: [
           ListTile(
             title: Text(
-                'صيام ${weekdayNames[d.weekday]} ${_dateLabel(d, hijri: hijri)}',
+                'صيام ${weekdayNames[d.weekday]} ${_bothDatesLabel(d)}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final r in FastingReason.values)
@@ -1347,7 +1516,9 @@ class _AdhkarCategoryScreenState extends State<_AdhkarCategoryScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: LinearProgressIndicator(
-              value: _list.isEmpty ? 0 : done / _list.length),
+              value: _list.isEmpty ? 0 : done / _list.length,
+              color: _goodGreen,
+              backgroundColor: scheme.surfaceContainerHighest),
         ),
         Expanded(
           child: ListView.builder(
@@ -1410,10 +1581,11 @@ Widget _dhikrCard(
   final done = count >= d.repeat;
   return Card(
     margin: const EdgeInsets.only(bottom: 10),
+    color: done ? _goodGreenBg : null,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
       side: BorderSide(
-        color: done ? scheme.tertiary : scheme.outlineVariant,
+        color: done ? _goodGreenBorder : scheme.outlineVariant,
         width: done ? 1.6 : 1,
       ),
     ),
@@ -1429,7 +1601,7 @@ Widget _dhikrCard(
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16)),
               ),
-              if (done) Icon(Icons.check_circle, color: scheme.tertiary),
+              if (done) const Icon(Icons.check_circle, color: _goodGreen),
             ],
           ),
           const SizedBox(height: 6),
@@ -1566,8 +1738,14 @@ class _TasbihCategoryScreenState extends State<_TasbihCategoryScreen> {
                     height: 230,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: scheme.primaryContainer,
-                      border: Border.all(color: scheme.tertiary, width: 2),
+                      color: count >= goal
+                          ? _goodGreenBg
+                          : scheme.primaryContainer,
+                      border: Border.all(
+                          color: count >= goal
+                              ? _goodGreen
+                              : scheme.tertiary,
+                          width: 2),
                     ),
                     alignment: Alignment.center,
                     child: Column(
@@ -1589,7 +1767,9 @@ class _TasbihCategoryScreenState extends State<_TasbihCategoryScreen> {
               ),
               const SizedBox(height: 20),
               LinearProgressIndicator(
-                  value: goal == 0 ? 0 : (count / goal).clamp(0, 1)),
+                  value: goal == 0 ? 0 : (count / goal).clamp(0, 1),
+                  color: _goodGreen,
+                  backgroundColor: scheme.surfaceContainerHighest),
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

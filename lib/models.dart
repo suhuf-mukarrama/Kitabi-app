@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 enum PrayerStatus {
-  // ألوان هادية مكتومة تناسب الثيم الورقي، من غير أخضر صارخ.
+  // الأعمال الحلوة المسجلة بالأخضر الجميل المتناسق مع البيج (طلب محمد)،
+  // وخارج الوقت والمعذورة بألوانهما المميزة.
   jamaaSunnah('جماعة + سنة', '🕌⁺', Color(0xFF3E7C59)),
   jamaa('جماعة', '🕌', Color(0xFF5E9373)),
-  aloneSunnah('مفرد + سنة', '🧍⁺', Color(0xFF9A7B2D)),
-  alone('مفرد', '🧍', Color(0xFFB08D3E)),
+  aloneSunnah('مفرد + سنة', '🧍⁺', Color(0xFF6FA287)),
+  alone('مفرد', '🧍', Color(0xFF8FB996)),
   late('خارج الوقت', '🕐', Color(0xFFB0524A)),
   excused('معذورة', '🌸', Color(0xFF9378A6));
 
