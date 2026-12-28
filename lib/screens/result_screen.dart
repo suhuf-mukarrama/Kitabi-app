@@ -8,6 +8,7 @@ import '../data/app_state.dart';
 import '../data/surah_index.dart';
 import '../data/surah_readings.dart';
 import '../models.dart';
+import 'prayer_rulings_screen.dart';
 import 'qibla_screen.dart';
 
 /// النتيجة: كروت كبيرة للفئات الرئيسية نفسها — «الصلاة»، «القرآن»،
@@ -402,23 +403,62 @@ class _PrayerCategoryScreen extends StatelessWidget {
       title: 'الصلاة',
       state: state,
       hijri: hijri,
-      // أسماء الصلوات أعمدة ثابتة فوق الأيام.
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(26, 8, 26, 0),
-        child: Row(
-          children: [
-            for (final p in prayers)
-              Expanded(
-                child: Text(
-                  prayerLabels[p]!,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 13),
+      // مدخل «أحكام الصلاة» التعليمي، وأسماء الصلوات أعمدة ثابتة فوق الأيام.
+      header: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const PrayerRulingsScreen()),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.school_outlined, size: 26),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('أحكام الصلاة',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 17)),
+                            Text(
+                                'دروس مبسطة: الصفوف والجماعة وسجود السهو وغيرها'),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, size: 26),
+                    ],
+                  ),
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 8, 26, 0),
+            child: Row(
+              children: [
+                for (final p in prayers)
+                  Expanded(
+                    child: Text(
+                      prayerLabels[p]!,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
       dayRow: (d, isToday) {
         final key = dayKey(d);
