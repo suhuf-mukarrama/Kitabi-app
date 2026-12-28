@@ -124,8 +124,8 @@ class StatsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'قال رسول الله ﷺ: «أيُّ العملِ أحبُّ إلى اللهِ؟ '
-                'قال: أدومُه وإن قَلَّ»',
+                'سُئل رسول الله ﷺ: أيُّ العملِ أحبُّ إلى اللهِ؟ '
+                'قال: أدومُه وإن قَلَّ',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
