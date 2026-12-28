@@ -396,7 +396,13 @@ class _MushafScreenState extends State<MushafScreen> {
                     color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(8),
                   )
-                : null,
+                : widget.state.lastStoppingAyah == a.globalNumber
+                    ? BoxDecoration(
+                        // آية الوقوف: أغمق قليلًا من لون الصفحة عشان تبان
+                        color: const Color(0xFFE3CDA3),
+                        borderRadius: BorderRadius.circular(8),
+                      )
+                    : null,
             child: Text('﴿ $basmalaText ﴾',
                 textAlign: TextAlign.center, style: style),
           ),
@@ -417,6 +423,7 @@ class _MushafScreenState extends State<MushafScreen> {
       ayahs: ayahs,
       fontSize: _fontSize,
       selectedGlobal: _selected?.globalNumber,
+      bookmarkGlobal: widget.state.lastStoppingAyah,
       onTap: (a) {
         _lastAyahGestureAt = DateTime.now();
         setState(() => _selected = a);
@@ -678,12 +685,16 @@ class _AyahsText extends StatefulWidget {
     required this.ayahs,
     required this.fontSize,
     required this.selectedGlobal,
+    required this.bookmarkGlobal,
     required this.onTap,
     required this.onLongPress,
   });
   final List<Ayah> ayahs;
   final double fontSize;
   final int? selectedGlobal;
+
+  /// آية الوقوف المحفوظة، تتعلم بلون أغمق قليلًا من الصفحة.
+  final int? bookmarkGlobal;
   final void Function(Ayah) onTap;
   final void Function(Ayah) onLongPress;
 
@@ -729,6 +740,14 @@ class _AyahsTextState extends State<_AyahsText> {
     // الـrecognizers بتتخلص منها في dispose بس، عشان إعادة البناء
     // أثناء دوسة أو ضغطة مطولة ما تكسرش الإيماءة الجارية.
     final highlight = Theme.of(context).colorScheme.primaryContainer;
+    // آية الوقوف: خلفية أغمق قليلًا من بيج الصفحة (0xFFF6E8D2)
+    // عشان تبان، والمختارة بالدوس تظليلها يغلب لو هي نفسها.
+    const bookmarkColor = Color(0xFFE3CDA3);
+    Color? bgFor(Ayah a) => widget.selectedGlobal == a.globalNumber
+        ? highlight
+        : widget.bookmarkGlobal == a.globalNumber
+            ? bookmarkColor
+            : null;
     return RichText(
       textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
@@ -745,9 +764,9 @@ class _AyahsTextState extends State<_AyahsText> {
             TextSpan(
               text: '${a.displayText} ',
               recognizer: _recognizerFor(a),
-              style: widget.selectedGlobal == a.globalNumber
-                  ? TextStyle(backgroundColor: highlight)
-                  : null,
+              style: bgFor(a) == null
+                  ? null
+                  : TextStyle(backgroundColor: bgFor(a)),
             ),
             TextSpan(
               text: '﴿${arNum(a.numberInSurah)}﴾ ',
@@ -756,8 +775,7 @@ class _AyahsTextState extends State<_AyahsText> {
                 fontSize: widget.fontSize * 0.85,
                 color: const Color(0xFF9A7B2D),
                 fontFamily: 'AmiriQuran',
-                backgroundColor:
-                    widget.selectedGlobal == a.globalNumber ? highlight : null,
+                backgroundColor: bgFor(a),
               ),
             ),
           ],
