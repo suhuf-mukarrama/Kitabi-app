@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/arabic.dart';
@@ -76,7 +78,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 : 'الحول: ${_dateLabel(parseDayKey(hawl), hijri: _hijri.value)}';
             final cards = <Widget>[
               _categoryCard(
-                icon: Icons.mosque_outlined,
+                art: _CategoryArt.mosque,
                 title: 'الصلاة',
                 subtitle: 'مواقيت اليوم وتتبع الفروض الخمسة',
                 color: const Color(0xFF8A6D3B),
@@ -87,7 +89,23 @@ class _ResultScreenState extends State<ResultScreen> {
                     _open(_PrayerCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
-                icon: Icons.menu_book_outlined,
+                art: _CategoryArt.sadaqah,
+                title: 'الصدقة',
+                subtitle: 'تبرع يومي ومتابعة أثر عطائك',
+                color: const Color(0xFF7A8B5A),
+                status: sadaqahToday.isEmpty
+                    ? 'لسه ما علمتش النهاردة'
+                    : sadaqahToday
+                        .map((t) => sadaqahLabel(t)
+                            .replaceAll(RegExp(r'[^\u0600-\u06FF ]'), '')
+                            .trim())
+                        .join('، '),
+                done: sadaqahToday.isNotEmpty,
+                onTap: () =>
+                    _open(_SadaqahCategoryScreen(state: state, hijri: _hijri)),
+              ),
+              _categoryCard(
+                art: _CategoryArt.quran,
                 title: 'القرآن',
                 subtitle: 'وردك اليومي ومتابعة الختمة',
                 color: const Color(0xFF5F7A4D),
@@ -102,19 +120,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     openMushaf: widget.openMushaf)),
               ),
               _categoryCard(
-                icon: Icons.volunteer_activism_outlined,
-                title: 'الصدقة',
-                subtitle: 'تبرع يومي ومتابعة أثر عطائك',
-                color: const Color(0xFF7A8B5A),
-                status: sadaqahToday.isEmpty
-                    ? 'لسه ما علمتش النهاردة'
-                    : sadaqahToday.map((t) => sadaqahLabel(t).replaceAll(RegExp(r'[^\u0600-\u06FF ]'), '').trim()).join('، '),
-                done: sadaqahToday.isNotEmpty,
-                onTap: () =>
-                    _open(_SadaqahCategoryScreen(state: state, hijri: _hijri)),
-              ),
-              _categoryCard(
-                icon: Icons.nightlight_round_outlined,
+                art: _CategoryArt.fasting,
                 title: 'الصيام',
                 subtitle: 'صيام الاثنين والخميس والأيام البيض',
                 color: const Color(0xFF6B7C9C),
@@ -126,19 +132,28 @@ class _ResultScreenState extends State<ResultScreen> {
                     _open(_FastingCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
-                icon: Icons.wb_twilight_outlined,
+                art: _CategoryArt.adhkar,
                 title: 'الأذكار',
                 subtitle: 'أذكار الصباح والمساء وبعد الصلاة',
                 color: const Color(0xFF9A7B2D),
-                progress:
-                    adhkarTotal == 0 ? 0 : adhkarDoneCount / adhkarTotal,
+                progress: adhkarTotal == 0 ? 0 : adhkarDoneCount / adhkarTotal,
                 status: '${arNum(adhkarDoneCount)} من ${arNum(adhkarTotal)}',
                 done: adhkarDoneCount > 0,
                 onTap: () =>
                     _open(_AdhkarCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
-                icon: Icons.touch_app_outlined,
+                art: _CategoryArt.zakat,
+                title: 'الزكاة',
+                subtitle: 'حساب النصاب والمستحقين',
+                color: const Color(0xFF8C7A3C),
+                status: hawlLabel,
+                done: state.zakatPayments.any((p) => p['day'] == key),
+                onTap: () =>
+                    _open(_ZakatCategoryScreen(state: state, hijri: _hijri)),
+              ),
+              _categoryCard(
+                art: _CategoryArt.tasbih,
                 title: 'التسبيح',
                 subtitle: 'عداد إلكتروني للذكر والتسبيح',
                 color: const Color(0xFFA66A3F),
@@ -151,17 +166,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     _open(_TasbihCategoryScreen(state: state, hijri: _hijri)),
               ),
               _categoryCard(
-                icon: Icons.savings_outlined,
-                title: 'الزكاة',
-                subtitle: 'حساب النصاب والمستحقين',
-                color: const Color(0xFF8C7A3C),
-                status: hawlLabel,
-                done: state.zakatPayments.any((p) => p['day'] == key),
-                onTap: () =>
-                    _open(_ZakatCategoryScreen(state: state, hijri: _hijri)),
-              ),
-              _categoryCard(
-                icon: Icons.explore_outlined,
+                art: _CategoryArt.qibla,
                 title: 'القبلة',
                 subtitle: 'اتجاه الكعبة المشرفة بدقة',
                 color: const Color(0xFF5C7A8A),
@@ -169,107 +174,267 @@ class _ResultScreenState extends State<ResultScreen> {
                 onTap: () => _open(const QiblaScreen()),
               ),
             ];
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+            return Stack(
               children: [
-                Row(
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  child: CustomPaint(
+                      size: Size(120, 120), painter: _PatternPainter()),
+                ),
+                const Positioned(
+                  top: 0,
+                  right: 0,
+                  child: CustomPaint(
+                      size: Size(120, 120), painter: _PatternPainter()),
+                ),
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
                   children: [
-                    Icon(Icons.menu_book, size: 34, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text('كتابي',
-                            style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: scheme.primary)),
-                        Text('رفيقك اليومي للطاعة',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                color: scheme.onSurfaceVariant)),
+                        const CustomPaint(
+                            size: Size(58, 46), painter: _LogoPainter()),
+                        const SizedBox(width: 6),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('كتابي',
+                                style: TextStyle(
+                                    fontSize: 32,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF6B4A26))),
+                            Text('رفيقك اليومي للطاعة',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: scheme.onSurfaceVariant)),
+                          ],
+                        ),
+                        const Spacer(),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: const Color(0xFF6B5433)
+                                          .withValues(alpha: 0.12),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3)),
+                                ],
+                              ),
+                              child: const Icon(
+                                  Icons.notifications_none_outlined,
+                                  color: Color(0xFF6B5433)),
+                            ),
+                            Positioned(
+                              top: 2,
+                              left: 4,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: const BoxDecoration(
+                                    color: Color(0xFFC08A3E),
+                                    shape: BoxShape.circle),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Card(
-                  margin: EdgeInsets.zero,
-                  color: scheme.primaryContainer.withValues(alpha: 0.55),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 184,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        gradient: const LinearGradient(
+                          begin: Alignment.centerRight,
+                          end: Alignment.centerLeft,
+                          colors: [Color(0xFFF8EAD0), Color(0xFFFFF8EC)],
+                        ),
+                        border: Border.all(color: const Color(0xFFEADFC8)),
+                        boxShadow: [
+                          BoxShadow(
+                              color: const Color(0xFF6B5433)
+                                  .withValues(alpha: 0.08),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5)),
+                        ],
+                      ),
+                      child: Stack(
+                        children: [
+                          const Positioned(
+                            left: 4,
+                            bottom: 38,
+                            child: CustomPaint(
+                                size: Size(158, 118),
+                                painter: _SkylinePainter()),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 20, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('يوم ${weekdayNames[today.weekday]}',
+                                    style: const TextStyle(
+                                        fontSize: 34,
+                                        height: 1.05,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF4A3A22))),
+                                const SizedBox(height: 4),
+                                const CustomPaint(
+                                    size: Size(110, 8),
+                                    painter: _OrnamentPainter()),
+                                const SizedBox(height: 7),
+                                Row(children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                        color: const Color(0xFFF1E2C6),
+                                        borderRadius: BorderRadius.circular(7)),
+                                    child: const Icon(
+                                        Icons.calendar_month_outlined,
+                                        size: 17,
+                                        color: Color(0xFF9A7B2D)),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Text(
+                                      '${arNum(hijriDate.day)} ${hijriDate.monthName} ${arNum(hijriDate.year)}هـ',
+                                      style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF8A6D3B))),
+                                ]),
+                                const SizedBox(height: 5),
+                                Text(
+                                    'الموافق ${arNum(today.day)} ${gregorianMonthNames[today.month - 1]} ${arNum(today.year)}م',
+                                    style: TextStyle(
+                                        fontSize: 14.5,
+                                        color: scheme.onSurfaceVariant)),
+                                const Spacer(),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SizedBox(
+                                      width: 196,
+                                      child: _CalendarToggle(hijri: _hijri)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
                       children: [
-                        Text('يوم ${weekdayNames[today.weekday]}',
-                            style: const TextStyle(
-                                fontSize: 30, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        Row(children: [
-                          Icon(Icons.calendar_month_outlined,
-                              size: 18, color: scheme.primary),
-                          const SizedBox(width: 6),
-                          Text(
-                              '${arNum(hijriDate.day)} ${hijriDate.monthName} ${arNum(hijriDate.year)}هـ',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.primary)),
-                        ]),
-                        const SizedBox(height: 4),
-                        Text(
-                            'الموافق ${arNum(today.day)} ${gregorianMonthNames[today.month - 1]} ${arNum(today.year)}م',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('أقسام اليوم',
+                                style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF4A3A22))),
+                            const SizedBox(height: 3),
+                            Container(
+                                width: 42,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                    color: const Color(0xFFC08A3E),
+                                    borderRadius: BorderRadius.circular(2))),
+                          ],
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.menu,
+                            size: 19, color: Color(0xFF8A7A5C)),
+                        const SizedBox(width: 5),
+                        Text('${arNum(8)} أقسام',
                             style: TextStyle(color: scheme.onSurfaceVariant)),
-                        const SizedBox(height: 12),
-                        _CalendarToggle(hijri: _hijri),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('أقسام اليوم',
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold)),
-                    Text('${arNum(8)} أقسام',
-                        style: TextStyle(color: scheme.onSurfaceVariant)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.82,
-                  children: cards,
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF8A6D3B), Color(0xFF6B5433)],
+                    const SizedBox(height: 12),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.84,
+                      children: cards,
                     ),
-                  ),
-                  child: const Column(
-                    children: [
-                      Text('أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold)),
-                      SizedBox(height: 6),
-                      Text('سورة الرعد - 28',
-                          style: TextStyle(color: Color(0xFFF1E8D8))),
-                    ],
-                  ),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 102,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: const LinearGradient(
+                          begin: Alignment.centerRight,
+                          end: Alignment.centerLeft,
+                          colors: [Color(0xFF9A6B35), Color(0xFF6F4A24)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                              color: const Color(0xFF6B5433)
+                                  .withValues(alpha: 0.22),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6)),
+                        ],
+                      ),
+                      child: Stack(
+                        children: [
+                          const Positioned(
+                            right: 0,
+                            top: 0,
+                            child: CustomPaint(
+                                size: Size(130, 102),
+                                painter: _PatternPainter(light: true)),
+                          ),
+                          const Positioned(
+                            left: 10,
+                            top: 12,
+                            child: CustomPaint(
+                                size: Size(92, 78),
+                                painter: _VerseArtPainter()),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 74),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text(
+                                      'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                          fontFamily: 'AmiriQuran',
+                                          color: Colors.white,
+                                          fontSize: 25,
+                                          height: 1.15,
+                                          fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 5),
+                                  const CustomPaint(
+                                      size: Size(120, 8),
+                                      painter: _OrnamentPainter(light: true)),
+                                  const SizedBox(height: 4),
+                                  Text('سورة الرعد ${arNum(28)}',
+                                      style: const TextStyle(
+                                          color: Color(0xFFF1E8D8),
+                                          fontSize: 13.5)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -283,7 +448,7 @@ class _ResultScreenState extends State<ResultScreen> {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
   Widget _categoryCard({
-    required IconData icon,
+    required _CategoryArt art,
     required String title,
     required String subtitle,
     required Color color,
@@ -294,78 +459,118 @@ class _ResultScreenState extends State<ResultScreen> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final accent = done ? _goodGreen : color;
-    return Card(
-      margin: EdgeInsets.zero,
-      color: done ? _goodGreenBg : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-            color: done ? _goodGreenBorder : scheme.outlineVariant,
+    const pastel = {
+      _CategoryArt.mosque: Color(0xFFF3E7CF),
+      _CategoryArt.sadaqah: Color(0xFFE4EBD8),
+      _CategoryArt.quran: Color(0xFFF6E7C8),
+      _CategoryArt.fasting: Color(0xFFDCE8EF),
+      _CategoryArt.adhkar: Color(0xFFF3DFC2),
+      _CategoryArt.zakat: Color(0xFFF6E7C8),
+      _CategoryArt.tasbih: Color(0xFFF6DFC9),
+      _CategoryArt.qibla: Color(0xFFDCE8EF),
+    };
+    return Container(
+      decoration: BoxDecoration(
+        color: done ? _goodGreenBg : const Color(0xFFFFFDF8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: done ? _goodGreenBorder : const Color(0xFFEDE2CE),
             width: done ? 1.6 : 1),
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFF6B5433).withValues(alpha: 0.07),
+              blurRadius: 12,
+              offset: const Offset(0, 5)),
+        ],
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: done ? 0.22 : 0.16),
+                  color:
+                      done ? _goodGreen.withValues(alpha: 0.18) : pastel[art],
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 29, color: accent),
+                child: CustomPaint(
+                  size: const Size(56, 56),
+                  painter: _CategoryArtPainter(art, accent: accent),
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
               Text(title,
                   style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 19)),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: Color(0xFF3E3222))),
               const SizedBox(height: 3),
               Text(subtitle,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style:
-                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 10),
-              if (progress != null) ...[
+                  style: TextStyle(
+                      fontSize: 12,
+                      height: 1.25,
+                      color: scheme.onSurfaceVariant)),
+              const Spacer(),
+              if (progress != null)
                 Row(children: [
+                  Text(status,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: accent)),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: LinearProgressIndicator(
                       value: progress.clamp(0, 1).toDouble(),
-                      minHeight: 5,
+                      minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
                       color: accent,
-                      backgroundColor: scheme.surfaceContainerHighest,
+                      backgroundColor: const Color(0xFFE9E0CF),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.chevron_left, size: 16),
+                  const SizedBox(width: 4),
+                  Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Icon(Icons.chevron_left,
+                          size: 18, color: scheme.onSurfaceVariant)),
+                ])
+              else
+                Row(children: [
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: done ? _goodGreen : const Color(0xFFF3EDE0),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(status,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: done
+                                    ? Colors.white
+                                    : scheme.onPrimaryContainer)),
+                      ),
+                    ),
+                  ),
+                  Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Icon(Icons.chevron_left,
+                          size: 18, color: scheme.onSurfaceVariant)),
                 ]),
-                const SizedBox(height: 5),
-              ],
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: done ? _goodGreen : scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(status,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: done
-                            ? Colors.white
-                            : scheme.onPrimaryContainer)),
-              ),
             ],
           ),
         ),
@@ -374,7 +579,8 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 }
 
-/// مفتاح ميلادي/هجري المشترك بين الرئيسية وشاشات الفئات.
+/// مفتاح ميلادي/هجري المشترك بين الرئيسية وشاشات الفئات، على شكل
+/// حبة بيضاء والمختار بني زي الصورة التخيلية.
 class _CalendarToggle extends StatelessWidget {
   const _CalendarToggle({required this.hijri});
   final ValueNotifier<bool> hijri;
@@ -383,17 +589,555 @@ class _CalendarToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: hijri,
-      builder: (context, value, _) => SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: Text('ميلادي')),
-          ButtonSegment(value: true, label: Text('هجري')),
-        ],
-        selected: {value},
-        onSelectionChanged: (s) => hijri.value = s.first,
-        showSelectedIcon: false,
+      builder: (context, value, _) => Container(
+        width: 196,
+        height: 40,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE7DCC4)),
+        ),
+        child: Row(
+          children: [
+            for (final option in [(true, 'هجري'), (false, 'ميلادي')])
+              Expanded(
+                child: InkWell(
+                  onTap: () => hijri.value = option.$1,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: value == option.$1
+                          ? const Color(0xFF9A6228)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(option.$2,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: value == option.$1
+                                ? Colors.white
+                                : const Color(0xFF6B5433))),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// أيقونات الفئات مرسومة بنفسنا CustomPaint تقريبًا لروح الصورة
+/// التخيلية اللي محمد وافق عليها، من غير نسخ الصورة أو أي أصل منها.
+enum _CategoryArt {
+  mosque,
+  sadaqah,
+  quran,
+  fasting,
+  adhkar,
+  zakat,
+  tasbih,
+  qibla
+}
+
+class _CategoryArtPainter extends CustomPainter {
+  const _CategoryArtPainter(this.kind, {required this.accent});
+  final _CategoryArt kind;
+  final Color accent;
+
+  Paint _fill(Color c) => Paint()..color = c;
+  Paint _stroke(Color c, [double w = 2]) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const brown = Color(0xFF7A5A30);
+    const gold = Color(0xFFC08A3E);
+    const cream = Color(0xFFFFF6E3);
+    switch (kind) {
+      case _CategoryArt.mosque:
+        // مئذنة وقبة وهلال.
+        canvas.drawRect(const Rect.fromLTWH(10, 22, 7, 24), _fill(cream));
+        canvas.drawRect(
+            const Rect.fromLTWH(10, 22, 7, 24), _stroke(brown, 1.6));
+        canvas.drawPath(
+            Path()
+              ..moveTo(8, 22)
+              ..quadraticBezierTo(13.5, 8, 19, 22)
+              ..close(),
+            _fill(gold));
+        canvas.drawRect(const Rect.fromLTWH(8, 28, 11, 3), _fill(gold));
+        final dome = Path()
+          ..moveTo(20, 38)
+          ..quadraticBezierTo(22, 22, 34, 18)
+          ..quadraticBezierTo(46, 22, 48, 38)
+          ..close();
+        canvas.drawPath(dome, _fill(const Color(0xFFB98A4E)));
+        canvas.drawPath(dome, _stroke(brown, 1.6));
+        canvas.drawRect(const Rect.fromLTWH(19, 38, 30, 9), _fill(cream));
+        canvas.drawRect(
+            const Rect.fromLTWH(19, 38, 30, 9), _stroke(brown, 1.6));
+        canvas.drawPath(
+            Path()
+              ..moveTo(30, 47)
+              ..relativeLineTo(0, -6)
+              ..quadraticBezierTo(34, 37, 38, 41)
+              ..relativeLineTo(0, 6),
+            _stroke(brown, 1.8));
+        _crescent(canvas, const Offset(42, 12), 6, gold);
+        canvas.drawLine(
+            const Offset(6, 48), const Offset(51, 48), _stroke(brown, 2));
+      case _CategoryArt.sadaqah:
+        // يد ممدودة وعملة وقلب وغصن.
+        _leafBranch(canvas, const Offset(9, 42), const Color(0xFF8A9A6B));
+        canvas.drawCircle(
+            const Offset(34, 17), 10, _fill(const Color(0xFFE8B95C)));
+        canvas.drawCircle(const Offset(34, 17), 10, _stroke(gold, 2));
+        canvas.drawCircle(const Offset(34, 17), 5.5, _stroke(cream, 1.6));
+        _heart(canvas, const Offset(47, 10), 6, const Color(0xFFC08A3E));
+        final hand = Path()
+          ..moveTo(14, 38)
+          ..quadraticBezierTo(24, 30, 34, 32)
+          ..lineTo(48, 29)
+          ..quadraticBezierTo(52, 30, 49, 34)
+          ..quadraticBezierTo(40, 42, 27, 43)
+          ..lineTo(14, 43)
+          ..close();
+        canvas.drawPath(hand, _fill(const Color(0xFFF2D3AC)));
+        canvas.drawPath(hand, _stroke(brown, 1.8));
+        canvas.drawRect(const Rect.fromLTWH(8, 34, 7, 11), _fill(gold));
+        canvas.drawRect(const Rect.fromLTWH(8, 34, 7, 11), _stroke(brown, 1.5));
+      case _CategoryArt.quran:
+        _openBook(canvas, const Rect.fromLTWH(8, 10, 40, 27),
+            cover: const Color(0xFF8A6D3B));
+        // كرسي المصحف.
+        canvas.drawLine(
+            const Offset(15, 38), const Offset(43, 50), _stroke(brown, 3.4));
+        canvas.drawLine(
+            const Offset(43, 38), const Offset(15, 50), _stroke(brown, 3.4));
+        canvas.drawLine(
+            const Offset(12, 37), const Offset(46, 37), _stroke(gold, 2.4));
+      case _CategoryArt.fasting:
+        _crescent(canvas, const Offset(20, 18), 12, gold);
+        // نخلة.
+        canvas.drawPath(
+            Path()
+              ..moveTo(43, 48)
+              ..quadraticBezierTo(41, 34, 44, 24),
+            _stroke(brown, 3));
+        for (final end in [
+          const Offset(31, 17),
+          const Offset(37, 12),
+          const Offset(46, 11),
+          const Offset(53, 17),
+          const Offset(52, 24),
+        ]) {
+          canvas.drawPath(
+              Path()
+                ..moveTo(44, 23)
+                ..quadraticBezierTo(
+                    (44 + end.dx) / 2, end.dy - 4, end.dx, end.dy),
+              _stroke(const Color(0xFF6E8B5E), 2.2));
+        }
+        // قبة صغيرة تحت.
+        final dome = Path()
+          ..moveTo(12, 46)
+          ..quadraticBezierTo(15, 34, 25, 32)
+          ..quadraticBezierTo(35, 34, 38, 46)
+          ..close();
+        canvas.drawPath(dome, _fill(cream));
+        canvas.drawPath(dome, _stroke(brown, 1.7));
+        canvas.drawLine(
+            const Offset(7, 48), const Offset(50, 48), _stroke(brown, 2));
+      case _CategoryArt.adhkar:
+        _beads(canvas, const Offset(28, 25), 19, gold, brown);
+        canvas.drawPath(
+            Path()
+              ..moveTo(28, 44)
+              ..lineTo(24, 52)
+              ..moveTo(28, 44)
+              ..lineTo(28, 53)
+              ..moveTo(28, 44)
+              ..lineTo(32, 52),
+            _stroke(gold, 2.2));
+      case _CategoryArt.zakat:
+        // أكوام عملات ونبتة وسهم نمو.
+        for (final x in [17.0, 36.0]) {
+          for (var i = 0; i < 3; i++) {
+            final y = 43.0 - i * 6;
+            canvas.drawOval(
+                Rect.fromCenter(center: Offset(x, y), width: 24, height: 9),
+                _fill(const Color(0xFFE8B95C)));
+            canvas.drawOval(
+                Rect.fromCenter(center: Offset(x, y), width: 24, height: 9),
+                _stroke(gold, 1.6));
+          }
+        }
+        canvas.drawPath(
+            Path()
+              ..moveTo(27, 34)
+              ..quadraticBezierTo(27, 24, 27, 17),
+            _stroke(const Color(0xFF6E8B5E), 2.4));
+        _leaf(canvas, const Offset(27, 20), -0.8, const Color(0xFF7FA36B));
+        _leaf(canvas, const Offset(27, 16), 0.8, const Color(0xFF93B47E));
+        canvas.drawPath(
+            Path()
+              ..moveTo(39, 20)
+              ..lineTo(49, 10)
+              ..moveTo(43, 10)
+              ..lineTo(49, 10)
+              ..lineTo(49, 16),
+            _stroke(gold, 2.4));
+      case _CategoryArt.tasbih:
+        // عداد إلكتروني وسبحة حواليه.
+        _beads(canvas, const Offset(31, 28), 21, gold, brown, partial: true);
+        final body = RRect.fromRectAndRadius(
+            const Rect.fromLTWH(12, 13, 27, 36), const Radius.circular(9));
+        canvas.drawRRect(body, _fill(const Color(0xFFF2D3AC)));
+        canvas.drawRRect(body, _stroke(brown, 2));
+        final screen = RRect.fromRectAndRadius(
+            const Rect.fromLTWH(17, 18, 17, 11), const Radius.circular(3));
+        canvas.drawRRect(screen, _fill(const Color(0xFFDCE8D8)));
+        canvas.drawRRect(screen, _stroke(brown, 1.4));
+        canvas.drawCircle(const Offset(25.5, 39), 5, _fill(cream));
+        canvas.drawCircle(const Offset(25.5, 39), 5, _stroke(brown, 1.6));
+      case _CategoryArt.qibla:
+        // بوصلة وكعبة ونجوم.
+        canvas.drawCircle(const Offset(22, 29), 17, _fill(cream));
+        canvas.drawCircle(const Offset(22, 29), 17, _stroke(brown, 2.2));
+        canvas.drawCircle(const Offset(22, 29), 13, _stroke(gold, 1.2));
+        canvas.drawPath(
+            Path()
+              ..moveTo(22, 15)
+              ..lineTo(26, 29)
+              ..lineTo(22, 43)
+              ..lineTo(18, 29)
+              ..close(),
+            _fill(const Color(0xFF5C7A8A)));
+        canvas.drawPath(
+            Path()
+              ..moveTo(22, 15)
+              ..lineTo(26, 29)
+              ..lineTo(22, 29)
+              ..close(),
+            _fill(const Color(0xFFC0392B)));
+        canvas.drawCircle(const Offset(22, 29), 2.6, _fill(gold));
+        // الكعبة مكعب.
+        canvas.drawPath(
+            Path()
+              ..moveTo(39, 27)
+              ..lineTo(47, 22)
+              ..lineTo(54, 27)
+              ..lineTo(46, 32)
+              ..close(),
+            _fill(const Color(0xFF3A342E)));
+        canvas.drawRect(
+            const Rect.fromLTWH(39, 27, 7, 17), _fill(const Color(0xFF2B2620)));
+        canvas.drawRect(
+            const Rect.fromLTWH(46, 32, 8, 12), _fill(const Color(0xFF4A4238)));
+        canvas.drawRect(const Rect.fromLTWH(39, 31, 15, 4), _fill(gold));
+        _star(canvas, const Offset(45, 11), 4, gold);
+        _star(canvas, const Offset(12, 9), 3, gold);
+    }
+    if (accent == _goodGreen) {
+      canvas.drawCircle(const Offset(49, 49), 7, _fill(_goodGreen));
+      canvas.drawPath(
+          Path()
+            ..moveTo(45.5, 49)
+            ..lineTo(48, 51.5)
+            ..lineTo(52.5, 46),
+          _stroke(Colors.white, 2));
+    }
+  }
+
+  void _crescent(Canvas c, Offset center, double r, Color color) {
+    final path = Path()
+      ..addOval(Rect.fromCircle(center: center, radius: r))
+      ..addOval(Rect.fromCircle(
+          center: center + Offset(r * 0.45, -r * 0.25), radius: r * 0.82));
+    path.fillType = PathFillType.evenOdd;
+    c.drawPath(path, Paint()..color = color);
+  }
+
+  void _heart(Canvas c, Offset center, double s, Color color) {
+    final p = Path()
+      ..moveTo(center.dx, center.dy + s * 0.8)
+      ..cubicTo(center.dx - s * 1.4, center.dy - s * 0.2, center.dx - s * 0.6,
+          center.dy - s * 1.1, center.dx, center.dy - s * 0.35)
+      ..cubicTo(center.dx + s * 0.6, center.dy - s * 1.1, center.dx + s * 1.4,
+          center.dy - s * 0.2, center.dx, center.dy + s * 0.8);
+    c.drawPath(p, _fill(color));
+  }
+
+  void _leaf(Canvas c, Offset base, double dir, Color color) {
+    final p = Path()
+      ..moveTo(base.dx, base.dy)
+      ..quadraticBezierTo(
+          base.dx + 10 * dir, base.dy - 8, base.dx + 13 * dir, base.dy - 2)
+      ..quadraticBezierTo(base.dx + 6 * dir, base.dy + 3, base.dx, base.dy);
+    c.drawPath(p, _fill(color));
+  }
+
+  void _leafBranch(Canvas c, Offset base, Color color) {
+    c.drawPath(
+        Path()
+          ..moveTo(base.dx, base.dy)
+          ..quadraticBezierTo(
+              base.dx - 2, base.dy - 14, base.dx + 3, base.dy - 24),
+        _stroke(color, 1.8));
+    for (var i = 0; i < 4; i++) {
+      _leaf(c, base + Offset(i.isEven ? -1 : 2, -5.0 - i * 5),
+          i.isEven ? -0.7 : 0.7, color);
+    }
+  }
+
+  void _openBook(Canvas c, Rect r, {required Color cover}) {
+    final left = Path()
+      ..moveTo(r.center.dx, r.top + 5)
+      ..quadraticBezierTo(r.left + r.width * 0.25, r.top - 2, r.left, r.top + 3)
+      ..lineTo(r.left, r.bottom)
+      ..quadraticBezierTo(
+          r.left + r.width * 0.25, r.bottom - 5, r.center.dx, r.bottom - 1)
+      ..close();
+    final right = Path()
+      ..moveTo(r.center.dx, r.top + 5)
+      ..quadraticBezierTo(
+          r.right - r.width * 0.25, r.top - 2, r.right, r.top + 3)
+      ..lineTo(r.right, r.bottom)
+      ..quadraticBezierTo(
+          r.right - r.width * 0.25, r.bottom - 5, r.center.dx, r.bottom - 1)
+      ..close();
+    c.drawPath(left, _fill(const Color(0xFFFFF6E3)));
+    c.drawPath(right, _fill(const Color(0xFFFFFBF0)));
+    c.drawPath(left, _stroke(cover, 2));
+    c.drawPath(right, _stroke(cover, 2));
+    c.drawLine(Offset(r.center.dx, r.top + 5),
+        Offset(r.center.dx, r.bottom - 1), _stroke(cover, 1.6));
+    for (var i = 0; i < 3; i++) {
+      final y = r.top + 9 + i * 6.0;
+      c.drawLine(Offset(r.left + 5, y), Offset(r.center.dx - 4, y + 2),
+          _stroke(const Color(0xFFC9B48A), 1.4));
+      c.drawLine(Offset(r.center.dx + 4, y + 2), Offset(r.right - 5, y),
+          _stroke(const Color(0xFFC9B48A), 1.4));
+    }
+  }
+
+  void _beads(Canvas c, Offset center, double radius, Color gold, Color brown,
+      {bool partial = false}) {
+    const count = 20;
+    for (var i = 0; i < count; i++) {
+      final t = i / count * 6.283185307;
+      if (partial && i > 5 && i < 15) continue;
+      final p = center + Offset(radius * math.cos(t), radius * math.sin(t));
+      c.drawCircle(p, 3.1, _fill(i.isEven ? gold : const Color(0xFFE8C98F)));
+      c.drawCircle(p, 3.1, _stroke(brown, 0.9));
+    }
+  }
+
+  void _star(Canvas c, Offset center, double r, Color color) {
+    c.drawPath(
+        Path()
+          ..moveTo(center.dx, center.dy - r)
+          ..lineTo(center.dx + r * 0.3, center.dy - r * 0.3)
+          ..lineTo(center.dx + r, center.dy)
+          ..lineTo(center.dx + r * 0.3, center.dy + r * 0.3)
+          ..lineTo(center.dx, center.dy + r)
+          ..lineTo(center.dx - r * 0.3, center.dy + r * 0.3)
+          ..lineTo(center.dx - r, center.dy)
+          ..lineTo(center.dx - r * 0.3, center.dy - r * 0.3)
+          ..close(),
+        _fill(color));
+  }
+
+  @override
+  bool shouldRepaint(_CategoryArtPainter old) =>
+      old.kind != kind || old.accent != accent;
+}
+
+/// شعار كتاب مفتوح بني/ذهبي مع غصن، مرسوم بنفسنا.
+class _LogoPainter extends CustomPainter {
+  const _LogoPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const brown = Color(0xFF7A5A30);
+    const gold = Color(0xFFC08A3E);
+    const art = _CategoryArtPainter(_CategoryArt.quran, accent: brown);
+    canvas.save();
+    canvas.translate(2, 2);
+    canvas.scale(0.95);
+    art._openBook(canvas, const Rect.fromLTWH(2, 6, 48, 30), cover: brown);
+    canvas.restore();
+    // قاعدة الكتاب وغصن.
+    canvas.drawPath(
+        Path()
+          ..moveTo(8, 40)
+          ..quadraticBezierTo(29, 34, 50, 40)
+          ..lineTo(44, 44)
+          ..quadraticBezierTo(29, 39, 14, 44)
+          ..close(),
+        Paint()..color = gold);
+    art._leafBranch(canvas, const Offset(52, 34), const Color(0xFF9AA87C));
+  }
+
+  @override
+  bool shouldRepaint(_LogoPainter old) => false;
+}
+
+/// رسم مسجد وقبة ومآذن وهلال وقوس مزخرف في كارت اليوم.
+class _SkylinePainter extends CustomPainter {
+  const _SkylinePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0xFFC9A96B).withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final faint = Paint()
+      ..color = const Color(0xFFC9A96B).withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    // قوس إسلامي ونقاط هلال.
+    canvas.drawPath(
+        Path()
+          ..moveTo(12, 116)
+          ..relativeLineTo(0, -72)
+          ..quadraticBezierTo(14, 14, 58, 8)
+          ..quadraticBezierTo(104, 14, 112, 52),
+        faint);
+    for (var i = 0; i < 7; i++) {
+      canvas.drawCircle(Offset(104 + i * 6.0, 34 + i * i * 1.15), 1.5,
+          Paint()..color = const Color(0xFFC9A96B));
+    }
+    void minaret(double x, double h) {
+      canvas.drawRect(Rect.fromLTWH(x, 116 - h, 9, h), line);
+      canvas.drawPath(
+          Path()
+            ..moveTo(x - 3, 116 - h)
+            ..quadraticBezierTo(x + 4.5, 96 - h, x + 12, 116 - h),
+          line);
+      canvas.drawLine(
+          Offset(x - 3, 116 - h + 16), Offset(x + 12, 116 - h + 16), line);
+    }
+
+    minaret(28, 72);
+    minaret(112, 52);
+    // القبة الكبيرة وقباب جانبية.
+    for (final (cx, r, base) in [
+      (76.0, 27.0, 116.0),
+      (48.0, 15.0, 116.0),
+      (104.0, 14.0, 116.0)
+    ]) {
+      canvas.drawPath(
+          Path()
+            ..moveTo(cx - r, base - 18)
+            ..quadraticBezierTo(cx - r + 3, base - 18 - r, cx, base - 24 - r)
+            ..quadraticBezierTo(cx + r - 3, base - 18 - r, cx + r, base - 18),
+          line);
+      canvas.drawRect(Rect.fromLTWH(cx - r, base - 18, r * 2, 18), line);
+    }
+    const art =
+        _CategoryArtPainter(_CategoryArt.mosque, accent: Color(0xFFC9A96B));
+    art._crescent(canvas, const Offset(76, 38), 6, const Color(0xFFC9A96B));
+    art._leafBranch(canvas, const Offset(140, 112), const Color(0xFFB7BE96));
+    canvas.drawLine(const Offset(8, 116), const Offset(150, 116), line);
+  }
+
+  @override
+  bool shouldRepaint(_SkylinePainter old) => false;
+}
+
+/// زخرفة هندسية خفيفة في أركان الشاشة وشريط الآية.
+class _PatternPainter extends CustomPainter {
+  const _PatternPainter({this.light = false});
+  final bool light;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = (light ? Colors.white : const Color(0xFFC9A96B))
+          .withValues(alpha: light ? 0.13 : 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (var x = -20.0; x < size.width + 20; x += 24) {
+      for (var y = -20.0; y < size.height + 20; y += 24) {
+        canvas.drawPath(
+            Path()
+              ..moveTo(x, y - 11)
+              ..lineTo(x + 11, y)
+              ..lineTo(x, y + 11)
+              ..lineTo(x - 11, y)
+              ..close(),
+            paint);
+        canvas.drawCircle(Offset(x, y), 3.5, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PatternPainter old) => old.light != light;
+}
+
+/// فاصل زخرفي صغير: خط ومعين في النص.
+class _OrnamentPainter extends CustomPainter {
+  const _OrnamentPainter({this.light = false});
+  final bool light;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final color = light ? const Color(0xFFF1E8D8) : const Color(0xFFC9A96B);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, size.height / 2),
+        Offset(size.width / 2 - 10, size.height / 2), paint);
+    canvas.drawLine(Offset(size.width / 2 + 10, size.height / 2),
+        Offset(size.width, size.height / 2), paint);
+    canvas.drawPath(
+        Path()
+          ..moveTo(size.width / 2, 0)
+          ..lineTo(size.width / 2 + 6, size.height / 2)
+          ..lineTo(size.width / 2, size.height)
+          ..lineTo(size.width / 2 - 6, size.height / 2)
+          ..close(),
+        Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_OrnamentPainter old) => old.light != light;
+}
+
+/// سبحة وكتاب ذهبيان في شريط الآية.
+class _VerseArtPainter extends CustomPainter {
+  const _VerseArtPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gold = Color(0xFFE8C98F);
+    const art = _CategoryArtPainter(_CategoryArt.adhkar, accent: gold);
+    art._beads(canvas, const Offset(30, 30), 24, gold, gold);
+    canvas.drawPath(
+        Path()
+          ..moveTo(30, 54)
+          ..lineTo(25, 66)
+          ..moveTo(30, 54)
+          ..lineTo(30, 68)
+          ..moveTo(30, 54)
+          ..lineTo(35, 66),
+        Paint()
+          ..color = gold
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round);
+    art._openBook(canvas, const Rect.fromLTWH(48, 48, 42, 24), cover: gold);
+    art._leafBranch(canvas, const Offset(86, 46), const Color(0xFFD8C49A));
+  }
+
+  @override
+  bool shouldRepaint(_VerseArtPainter old) => false;
 }
 
 String _dateLabel(DateTime d, {required bool hijri}) {
@@ -596,8 +1340,7 @@ class _PrayerCategoryScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _dayHeading(context, d, isToday,
-                  hijri: hijri.value, done: done),
+              _dayHeading(context, d, isToday, hijri: hijri.value, done: done),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -724,8 +1467,7 @@ class _QuranCategoryScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _dayHeading(context, d, isToday,
-                  hijri: hijri.value, done: done),
+              _dayHeading(context, d, isToday, hijri: hijri.value, done: done),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -1132,9 +1874,7 @@ class _FastingCategoryScreen extends StatelessWidget {
               children: [
                 // التاريخان الميلادي والهجري ظاهرين دائمًا جنب بعض.
                 _dayHeading(context, d, isToday,
-                    hijri: hijri.value,
-                    bothDates: true,
-                    done: fasting != null),
+                    hijri: hijri.value, bothDates: true, done: fasting != null),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -1176,8 +1916,7 @@ Future<void> _pickFasting(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            title: Text(
-                'صيام ${weekdayNames[d.weekday]} ${_bothDatesLabel(d)}',
+            title: Text('صيام ${weekdayNames[d.weekday]} ${_bothDatesLabel(d)}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final r in FastingReason.values)
@@ -1742,9 +2481,7 @@ class _TasbihCategoryScreenState extends State<_TasbihCategoryScreen> {
                           ? _goodGreenBg
                           : scheme.primaryContainer,
                       border: Border.all(
-                          color: count >= goal
-                              ? _goodGreen
-                              : scheme.tertiary,
+                          color: count >= goal ? _goodGreen : scheme.tertiary,
                           width: 2),
                     ),
                     alignment: Alignment.center,

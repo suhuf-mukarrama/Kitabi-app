@@ -36,7 +36,7 @@ class KitabiApp extends StatelessWidget {
       // بدل الأخضر الصارخ اللي محمد لاحظه في النسخة الأولى.
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFFAF7F0),
+        scaffoldBackgroundColor: const Color(0xFFFBF6EC),
         colorScheme: const ColorScheme.light(
           primary: Color(0xFF6B5433),
           onPrimary: Color(0xFFFFFFFF),
@@ -114,27 +114,78 @@ class _HomeShellState extends State<HomeShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              selectedIcon: Icon(Icons.calendar_month),
-              label: 'النتيجة'),
-          NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book),
-              label: 'المصحف'),
-          NavigationDestination(
-              icon: Icon(Icons.favorite_outline),
-              selectedIcon: Icon(Icons.favorite),
-              label: 'حاسب نفسك'),
-          NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: 'الإعدادات'),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFFFDF8),
+          border: Border(top: BorderSide(color: Color(0xFFEDE2CE))),
+          boxShadow: [
+            BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 14,
+                offset: Offset(0, -4)),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+            child: Row(
+              children: [
+                for (final (i, icon, label) in [
+                  (0, Icons.bar_chart, 'النتيجة'),
+                  (1, Icons.menu_book_outlined, 'المصحف'),
+                  (2, Icons.calculate_outlined, 'حاسب نفسك'),
+                  (3, Icons.settings_outlined, 'الإعدادات'),
+                ])
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _index = i),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: _index == i
+                                  ? const Color(0xFF9A6228)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Icon(icon,
+                                size: 25,
+                                color: _index == i
+                                    ? Colors.white
+                                    : const Color(0xFF7A6A52)),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(label,
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: _index == i
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: const Color(0xFF4A3A22))),
+                          const SizedBox(height: 3),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: _index == i
+                                  ? const Color(0xFFC08A3E)
+                                  : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
