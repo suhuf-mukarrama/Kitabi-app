@@ -367,7 +367,6 @@ class _MushafScreenState extends State<MushafScreen> {
   /// للدوس والوقوف عندها، وفي غيرها تظهر قبل السورة من غير رقم
   /// زي المصحف المطبوع (ما عدا التوبة).
   Widget _basmala(QuranRepository repo, int surah) {
-    final scheme = Theme.of(context).colorScheme;
     final style = TextStyle(
       fontSize: _fontSize * 1.25,
       fontWeight: FontWeight.bold,
@@ -391,15 +390,17 @@ class _MushafScreenState extends State<MushafScreen> {
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            decoration: _selected?.globalNumber == a.globalNumber
+            decoration: widget.state.lastStoppingAyah == a.globalNumber
                 ? BoxDecoration(
-                    color: scheme.primaryContainer,
+                    // آية الوقوف: ذهبي غامق واضح أغمق بكتير من بيج
+                    // الصفحة (0xFFF6E8D2) عشان تبان على طول،
+                    // ويغلب تظليل الاختيار لو هي نفس الآية.
+                    color: const Color(0xFFD9B36A),
                     borderRadius: BorderRadius.circular(8),
                   )
-                : widget.state.lastStoppingAyah == a.globalNumber
+                : _selected?.globalNumber == a.globalNumber
                     ? BoxDecoration(
-                        // آية الوقوف: أغمق قليلًا من لون الصفحة عشان تبان
-                        color: const Color(0xFFE3CDA3),
+                        color: const Color(0xFFE8D2A8),
                         borderRadius: BorderRadius.circular(8),
                       )
                     : null,
@@ -739,14 +740,16 @@ class _AyahsTextState extends State<_AyahsText> {
   Widget build(BuildContext context) {
     // الـrecognizers بتتخلص منها في dispose بس، عشان إعادة البناء
     // أثناء دوسة أو ضغطة مطولة ما تكسرش الإيماءة الجارية.
-    final highlight = Theme.of(context).colorScheme.primaryContainer;
-    // آية الوقوف: خلفية أغمق قليلًا من بيج الصفحة (0xFFF6E8D2)
-    // عشان تبان، والمختارة بالدوس تظليلها يغلب لو هي نفسها.
-    const bookmarkColor = Color(0xFFE3CDA3);
-    Color? bgFor(Ayah a) => widget.selectedGlobal == a.globalNumber
-        ? highlight
-        : widget.bookmarkGlobal == a.globalNumber
-            ? bookmarkColor
+    // آية الوقوف: ذهبي غامق واضح أغمق بكتير من بيج الصفحة
+    // (0xFFF6E8D2) عشان تبان، ويغلب تظليل الاختيار الأفتح
+    // لو المختارة بالدوس هي نفس آية الوقوف (كان التظليل الفاتح
+    // بيغطيها فما تبانش). التظليل بيغطي نص الآية وعلامتها.
+    const bookmarkColor = Color(0xFFD9B36A);
+    const highlight = Color(0xFFE8D2A8);
+    Color? bgFor(Ayah a) => widget.bookmarkGlobal == a.globalNumber
+        ? bookmarkColor
+        : widget.selectedGlobal == a.globalNumber
+            ? highlight
             : null;
     return RichText(
       textAlign: TextAlign.justify,
@@ -773,7 +776,9 @@ class _AyahsTextState extends State<_AyahsText> {
               recognizer: _recognizerFor(a),
               style: TextStyle(
                 fontSize: widget.fontSize * 0.85,
-                color: const Color(0xFF9A7B2D),
+                color: widget.bookmarkGlobal == a.globalNumber
+                    ? const Color(0xFF5C4310)
+                    : const Color(0xFF9A7B2D),
                 fontFamily: 'AmiriQuran',
                 backgroundColor: bgFor(a),
               ),

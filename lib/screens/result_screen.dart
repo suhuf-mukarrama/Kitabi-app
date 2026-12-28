@@ -1268,6 +1268,14 @@ class _PrayerCategoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // إعادة بناء عند تغيير مفتاحي القيام/الضحى من الشاشة نفسها.
+    return AnimatedBuilder(
+      animation: state,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final prayers =
         visiblePrayers(showDuha: state.showDuha, showQiyam: state.showQiyam);
     return _CategoryScreen(
@@ -1309,6 +1317,44 @@ class _PrayerCategoryScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+          ),
+          // القيام والضحى اختياريتان: مفتاح إظهار/إخفاء ظاهر هنا
+          // في شاشة الصلاة نفسها، مش في الإعدادات بس.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SwitchListTile(
+                      dense: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 12),
+                      title: const Text('القيام',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('اختياري'),
+                      value: state.showQiyam,
+                      onChanged: (v) =>
+                          state.setSetting('show_qiyam', v ? '1' : '0'),
+                    ),
+                  ),
+                  Expanded(
+                    child: SwitchListTile(
+                      dense: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 12),
+                      title: const Text('الضحى',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('اختياري'),
+                      value: state.showDuha,
+                      onChanged: (v) =>
+                          state.setSetting('show_duha', v ? '1' : '0'),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -2,7 +2,6 @@
 .dart_tool/
 .packages
 build/
-pubspec.lock
 .flutter-plugins
 .flutter-plugins-dependencies
 
@@ -34,3 +33,7 @@ GoogleService-Info.plist
 .vscode/
 *.iml
 .DS_Store
+
+# صور تصميم ومعاينة محلية — مش جزء من التطبيق
+assets/icon/media-generation-*
+assets/icon/ui-*-preview.png

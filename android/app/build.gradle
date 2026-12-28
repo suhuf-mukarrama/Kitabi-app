@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.kitabi.app"
+    namespace = "org.suhufmukarrama.kitabi"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,8 +19,8 @@ android {
     }
 
     defaultConfig {
-        // معرّف مؤقت، قابل للتغيير قبل أول إصدار رسمي.
-        applicationId = "com.kitabi.app"
+        // معرّف الحزمة النهائي للنشر (F-Droid). تغييره بعد النشر صعب.
+        applicationId = "org.suhufmukarrama.kitabi"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

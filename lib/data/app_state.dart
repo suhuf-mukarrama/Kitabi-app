@@ -129,7 +129,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// إظهار الضحى/القيام في النتيجة (اختياري، مقفول افتراضيًا).
+  /// الضحى/القيام اختياريتان بمفتاح إظهار/إخفاء (مقفول افتراضيًا)،
+  /// والمفتاح ظاهر في شاشة «الصلاة» نفسها وفي الإعدادات.
   bool get showDuha => boolSetting('show_duha');
   bool get showQiyam => boolSetting('show_qiyam');
 

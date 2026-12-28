@@ -46,14 +46,14 @@ class SettingsScreen extends StatelessWidget {
             SwitchListTile(
               title: const Text('إظهار صلاة الضحى'),
               subtitle: const Text(
-                  'اختيارية، مقفولة افتراضيًا. لو فعلتها تظهر في «الصلاة» وتتسجل.'),
+                  'اختيارية، مقفولة افتراضيًا. مفتاحها موجود كمان في شاشة «الصلاة» نفسها.'),
               value: state.showDuha,
               onChanged: (v) => state.setSetting('show_duha', v ? '1' : '0'),
             ),
             SwitchListTile(
               title: const Text('إظهار صلاة القيام'),
               subtitle: const Text(
-                  'اختيارية، مقفولة افتراضيًا. لو فعلتها تظهر في «الصلاة» وتتسجل.'),
+                  'اختيارية، مقفولة افتراضيًا. مفتاحها موجود كمان في شاشة «الصلاة» نفسها.'),
               value: state.showQiyam,
               onChanged: (v) => state.setSetting('show_qiyam', v ? '1' : '0'),
             ),

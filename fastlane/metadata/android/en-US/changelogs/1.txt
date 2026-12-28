@@ -1,0 +1,1 @@
+First release: full Quran with stopping marker and optional tafsir, the eight daily sections (prayer, Quran, charity, fasting, adhkar, tasbih, zakat, qibla), Umm al-Qura Hijri dates, recorded deeds in green. All data stays on device; no accounts, tracking or ads.

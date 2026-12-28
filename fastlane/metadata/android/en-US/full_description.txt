@@ -1,0 +1,12 @@
+Kitabi is your personal record of worship: a full Quran reader plus daily tracking of prayer, Quran reading, charity, fasting, adhkar, tasbih, zakat and qibla — all on your device, with no accounts, no tracking and no ads.
+
+* Complete Uthmani Quran text (114 surahs, 6236 ayahs, 604 pages) in Amiri Quran font, flowing connected text with page swipe, a highlighted stopping ayah, daily ayah count separate from khatma progress, optional Tafsir al-Muyassar, surah index and ayah search.
+* Weekly surahs such as Al-Kahf on Friday and Al-Mulk before sleep, with notes where a virtue is disputed.
+* Prayer tracking with states, optional Duha and Qiyam, and simplified prayer-rulings lessons.
+* Charity by type without amounts, fasting with reason and both Gregorian and Hijri (Umm al-Qura) dates side by side.
+* Complete morning, evening, sleep and occasion adhkar with sources, plus a tasbih counter.
+* Full zakat calculator with nisab, hawl date and payment history — figures never leave your device.
+* Qibla compass using device location and sensors, computed on-device with no internet, with manual city selection as a fallback.
+* Recorded good deeds turn a calm green; a self-review screen encourages without guilt.
+
+Privacy: everything stays on your device. No accounts, servers, Firebase, Google services, tracking or ads. Open source under GPL-3.0. Quran text from Tanzil (CC BY 3.0), Tafsir al-Muyassar via QuranEnc.com v1.0.0, Amiri Quran font under OFL 1.1; sources documented in the app.

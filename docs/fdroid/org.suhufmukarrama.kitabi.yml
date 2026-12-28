@@ -1,0 +1,51 @@
+# مسودة وصفة F-Droid (fdroiddata) — تُنسخ إلى metadata/org.suhufmukarrama.kitabi.yml
+# في fork من gitlab.com/fdroid/fdroiddata بعد رفع الإصدار ووضع tag v0.1.0،
+# ولازم تتجرب بـ fdroid lint و fdroid build قبل فتح MR.
+Categories:
+  - Religion
+License: GPL-3.0-or-later
+AuthorName: Suhuf Mukarrama
+SourceCode: https://github.com/suhuf-mukarrama/Kitabi-app
+IssueTracker: https://github.com/suhuf-mukarrama/Kitabi-app/issues
+
+RepoType: git
+Repo: https://github.com/suhuf-mukarrama/Kitabi-app.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    srclibs:
+      - flutter@stable
+    prebuild:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      # إعدادات أندرويد في المستودع Groovy قديمة؛ بنولد scaffold حديث
+      # وناخد إعداداته زي ما CI بيعمل بالظبط (انظر .github/workflows/build.yml)
+      - $$flutter$$/bin/flutter create --platforms=android --project-name kitabi --org org.suhufmukarrama /tmp/scaffold
+      - cp /tmp/scaffold/android/settings.gradle.kts android/
+      - cp /tmp/scaffold/android/build.gradle.kts android/
+      - cp /tmp/scaffold/android/app/build.gradle.kts android/app/
+      - cp /tmp/scaffold/android/gradle.properties android/
+      - cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.properties android/gradle/wrapper/
+      - cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+      - cp -r /tmp/scaffold/android/app/src/main/res/mipmap-* android/app/src/main/res/
+      - rm -f android/settings.gradle android/build.gradle android/app/build.gradle
+      # الأيقونة وخط المصحف محفوظين base64 في المستودع (قيود أداة الرفع)
+      - base64 -d assets/icon/icon.png.b64 > assets/icon/icon.png
+      - base64 -d assets/fonts/AmiriQuran.ttf.b64 > assets/fonts/AmiriQuran.ttf
+      - python3 tool/generate_icons.py
+      # إزالة توقيع debug من release: F-Droid بيوقع بمفتاحه
+      - sed -i 's/signingConfig = signingConfigs.getByName("debug")//' android/app/build.gradle.kts
+      - $$flutter$$/bin/flutter pub get
+    scandelete:
+      - .pub-cache
+    build:
+      - $$flutter$$/bin/flutter build apk --release
+    output: build/app/outputs/flutter-apk/app-release.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: pubspec.yaml|version:\s+([0-9.]+)\+([0-9]+)|.|pubspec.yaml|version:\s+[0-9.]+\+([0-9]+)
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1
