@@ -31,7 +31,7 @@ jobs:
           cp /tmp/scaffold/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
           cp -r /tmp/scaffold/android/app/src/main/res/mipmap-* android/app/src/main/res/
           rm -f android/settings.gradle android/build.gradle android/app/build.gradle
-          sed -i 's/com\.kitabi\.kitabi/com.kitabi.app/g' android/app/build.gradle.kts
+          sed -i 's/com\.kitabi\.kitabi/org.suhufmukarrama.kitabi/g' android/app/build.gradle.kts
           grep -n "namespace\|applicationId" android/app/build.gradle.kts
           ls android/*.kts android/app/*.kts
       # أيقونة كتابي وخط Amiri Quran: ملفات ثنائية محفوظة base64 في الريبو
